@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>MBTI 64分類診断 | あなたの本質を知る</title>
+<style>
+:root {
+  --pmp: #a855f7;
+  --plp: #d8b4fe;
+  --pk:  #f472b6;
+  --pkl: #fce7f3;
+  --gd:  #fbbf24;
+  --tx:  #4c1d95;
+  --tx2: #7c3aed;
+  --cd:  rgba(255,255,255,0.95);
+  --cb:  rgba(216,180,254,0.35);
+  --r:   22px;
+  --r2:  16px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { height: 100%; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif;
+  background: linear-gradient(160deg,
+    #fff0f9 0%,
+    #f3e8ff 28%,
+    #ede9fe 52%,
+    #dbeafe 76%,
+    #f0fdf4 100%
+  );
+  background-attachment: fixed;
+  min-height: 100%;
+  color: var(--tx);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+canvas#bg { position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0.55; }
+
+/* ── Screens ────────────────────────── */
+.screen {
+  position: fixed; inset: 0; z-index: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 0 20px 24px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .45s ease;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.screen.active { opacity:1; pointer-events:all; }
+
+/* ── Cards ──────────────────────────── */
+.card {
+  background: rgba(255,255,255,0.93);
+  border: 1px solid rgba(216,180,254,0.45);
+  border-radius: var(--r);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 32px rgba(168,85,247,.09), 0 2px 8px rgba(168,85,247,.06);
+  width: 100%; max-width: 480px;
+}
+
+/* ── Welcome ────────────────────────── */
+#welcome { gap:0; padding-top: 48px; padding-bottom: 40px; }
+
+.hero-badge {
+  font-size: 11px; letter-spacing: .35em; color: #a855f7;
+  text-transform: uppercase; margin-bottom: 20px; font-weight: 600;
+}
+
+.char-wrap {
+  margin-bottom: 12px;
+  filter: drop-shadow(0 10px 28px rgba(168,85,247,.3));
+  display: flex; justify-content: center;
+}
+.char-wrap svg { height: 200px; width: auto; display: block; }
+
+.welcome-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(38px, 12vw, 64px);
+  font-weight: 300;
+  color: var(--tx);
+  letter-spacing: .04em;
+  line-height: 1.05;
+  text-align: center;
+  margin-bottom: 4px;
+}
+.welcome-title span {
+  font-style: italic;
+  background: linear-gradient(135deg,#f472b6,#a855f7);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.welcome-sub {
+  font-size: 13px; color: #9333ea;
+  text-align: center; margin-bottom: 28px; line-height: 1.7;
+}
+
+.feat-list {
+  display: flex; flex-direction: column; gap: 10px;
+  width: 100%; max-width: 360px; margin-bottom: 32px;
+}
+.feat-item {
+  background: rgba(255,255,255,0.85);
+  border: 1px solid rgba(216,180,254,0.5);
+  border-radius: var(--r2);
+  padding: 12px 16px;
+  display: flex; align-items: flex-start; gap: 12px;
+  backdrop-filter: blur(10px);
+}
+.feat-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+.feat-label { font-size: 13px; font-weight: 700; color: var(--tx); margin-bottom: 2px; }
+.feat-desc { font-size: 11px; color: #9333ea; line-height: 1.5; }
+
+.btn-start {
+  background: linear-gradient(135deg, #f472b6, #c084fc);
+  color: white; border: none; border-radius: 100px;
+  padding: 18px 64px; font-size: 16px; font-weight: 700;
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif;
+  letter-spacing: .08em; cursor: pointer;
+  box-shadow: 0 8px 28px rgba(192,132,252,.45);
+  transition: transform .2s, box-shadow .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-start:active { transform: scale(.96); box-shadow: 0 4px 14px rgba(192,132,252,.3); }
+
+.welcome-note { margin-top:14px; font-size:11px; color:#9333ea; opacity:0.65; }
+
+/* ── Progress ─────────────────────── */
+.progress-outer {
+  position: fixed; top:0; left:0; right:0; z-index:20;
+  background: rgba(255,255,255,0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(216,180,254,0.4);
+  padding-bottom: 8px;
+}
+.progress-track { height:5px; background:rgba(196,180,254,.22); }
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f9a8d4, #c084fc);
+  transition: width .5s ease;
+}
+.progress-meta {
+  display:flex; justify-content:space-between;
+  padding: 10px 20px 0; align-items: center;
+}
+.p-axis { font-size:10px; letter-spacing:.28em; color:#9333ea; text-transform:uppercase; font-weight:600; }
+.p-count { font-size:11px; color:#c084fc; }
+
+/* ── Question ─────────────────────── */
+#question {
+  justify-content: flex-start;
+  padding-top: 72px;
+  padding-bottom: 24px;
+  gap: 0;
+}
+
+/* 問題画面マスコット */
+.q-mascot {
+  position: fixed;
+  bottom: 20px; right: 14px;
+  z-index: 5; pointer-events: none;
+  filter: drop-shadow(0 4px 14px rgba(168,85,247,.28));
+  opacity: 0;
+  transition: opacity .4s ease;
+}
+.q-mascot.show { opacity: 0.80; }
+.q-mascot svg { height: 76px; width: auto; display: block; }
+
+.q-num {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 13px; font-style: italic;
+  color: #c084fc;
+  margin-bottom: 16px;
+  align-self: flex-start;
+}
+
+.q-card {
+  padding: 28px 22px 26px;
+  margin-bottom: 16px;
+}
+.q-text {
+  font-size: clamp(15px, 4.2vw, 19px);
+  line-height: 1.8;
+  font-weight: 500;
+  color: var(--tx);
+  text-align: center;
+}
+
+.opts { display:flex; flex-direction:column; gap:10px; width:100%; max-width:480px; }
+
+.opt {
+  background: rgba(255,255,255,0.95);
+  border: 2px solid rgba(216,180,254,0.3);
+  border-radius: var(--r2);
+  padding: 14px 18px;
+  display: flex; align-items: center; gap: 12px;
+  color: var(--tx);
+  font-size: 13.5px; font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif;
+  font-weight: 400; line-height: 1.55;
+  cursor: pointer; text-align: left;
+  transition: border-color .2s, background .2s, transform .15s;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 2px 10px rgba(168,85,247,.06);
+}
+
+/* 各選択肢パステルカラー（4択対応）*/
+#opt-a { background:#fff5f9; border-color:#fecdd3; }
+#opt-a .opt-bub { background:#fce7f3; color:#ec4899; border-color:#fda4af; }
+#opt-a:active { background:#fce7f3; border-color:#f472b6; transform:scale(.98); }
+#opt-a.sel { background:#fce7f3; border-color:#f472b6; }
+#opt-a.sel .opt-bub { background:#f472b6; color:white; border-color:#f472b6; }
+
+#opt-b { background:#faf5ff; border-color:#e9d5ff; }
+#opt-b .opt-bub { background:#ede9fe; color:#9333ea; border-color:#c4b5fd; }
+#opt-b:active { background:#ede9fe; border-color:#a855f7; transform:scale(.98); }
+#opt-b.sel { background:#ede9fe; border-color:#a855f7; }
+#opt-b.sel .opt-bub { background:#a855f7; color:white; border-color:#a855f7; }
+
+#opt-c { background:#eff6ff; border-color:#bfdbfe; }
+#opt-c .opt-bub { background:#dbeafe; color:#3b82f6; border-color:#93c5fd; }
+#opt-c:active { background:#dbeafe; border-color:#60a5fa; transform:scale(.98); }
+#opt-c.sel { background:#dbeafe; border-color:#60a5fa; }
+#opt-c.sel .opt-bub { background:#60a5fa; color:white; border-color:#60a5fa; }
+
+#opt-d { background:#f0fdf4; border-color:#bbf7d0; }
+#opt-d .opt-bub { background:#d1fae5; color:#059669; border-color:#6ee7b7; }
+#opt-d:active { background:#d1fae5; border-color:#34d399; transform:scale(.98); }
+#opt-d.sel { background:#d1fae5; border-color:#34d399; }
+#opt-d.sel .opt-bub { background:#34d399; color:white; border-color:#34d399; }
+
+.opt-bub {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid rgba(216,180,254,0.5);
+  display: flex; align-items: center; justify-content: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 14px; font-weight: 700;
+  flex-shrink: 0; transition: background .2s, color .2s, border-color .2s;
+}
+
+/* ── Loading ──────────────────────── */
+#loading { gap:24px; }
+
+.loading-char { filter: drop-shadow(0 8px 24px rgba(91,33,182,.35)); display:flex; justify-content:center; }
+.loading-char svg { height:180px; width:auto; display:block; }
+
+.loading-ring {
+  width:64px; height:64px; position:relative;
+}
+.loading-ring::before, .loading-ring::after {
+  content:''; position:absolute; inset:0; border-radius:50%;
+  border:3px solid transparent;
+}
+.loading-ring::before {
+  border-top-color:#f472b6; border-right-color:rgba(244,114,182,.3);
+  animation: spin 1.3s linear infinite;
+}
+.loading-ring::after {
+  inset:10px;
+  border-top-color:#a855f7; border-left-color:rgba(168,85,247,.2);
+  animation: spin 2s linear infinite reverse;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+.loading-txt {
+  font-size:15px; color:var(--tx);
+  text-align:center; line-height:1.7; letter-spacing:.04em;
+}
+.loading-subtxt { font-size:12px; color:#a855f7; margin-top:4px; }
+
+/* ── Result ───────────────────────── */
+#result {
+  justify-content: flex-start;
+  padding-top: 56px;
+  padding-bottom: 60px;
+  gap: 0;
+}
+
+.result-hero { text-align:center; margin-bottom:4px; }
+
+.result-char { filter:drop-shadow(0 10px 28px rgba(91,33,182,.4)); margin-bottom:4px; display:flex; justify-content:center; }
+.result-char svg { height:190px; width:auto; display:block; }
+
+.r-tag { font-size:10px; letter-spacing:.4em; color:#c084fc; text-transform:uppercase; margin-bottom:8px; font-weight:600; }
+
+.r-code {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(52px,16vw,80px);
+  font-weight:300; color:var(--tx); letter-spacing:.08em; line-height:1;
+}
+.r-suffix {
+  font-size:.38em; vertical-align:super;
+  background: linear-gradient(135deg,#f472b6,#a855f7);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text; letter-spacing:.06em;
+}
+
+.r-archetype {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(22px,7vw,34px);
+  font-weight:300; font-style:italic; color:var(--tx);
+  margin-top:6px;
+}
+.r-sublabel { font-size:12px; color:#9333ea; letter-spacing:.2em; margin-top:4px; margin-bottom:24px; }
+
+/* Tabs */
+.tabs-wrap { width:100%; max-width:480px; margin-bottom:14px; }
+.tabs {
+  display:flex; background:rgba(255,255,255,.85);
+  border-radius:100px; padding:4px;
+  backdrop-filter:blur(10px); border:1px solid rgba(216,180,254,.45);
+}
+.tab {
+  flex:1; padding:9px 4px; border:none; border-radius:100px;
+  background:transparent; font-size:12px; font-weight:500;
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif;
+  color:#9333ea; cursor:pointer;
+  transition:all .25s; -webkit-tap-highlight-color:transparent;
+}
+.tab.on {
+  background:linear-gradient(135deg,#fce7f3,#ede9fe); color:#5b21b6; font-weight:700;
+  box-shadow:0 2px 12px rgba(168,85,247,.15);
+}
+
+.result-card { padding:22px 20px; margin-bottom:12px; }
+.card-lbl {
+  font-size:10px; letter-spacing:.28em; color:#a855f7;
+  text-transform:uppercase; margin-bottom:12px;
+}
+.card-txt { font-size:14px; line-height:1.95; color:var(--tx); font-weight:400; white-space:pre-wrap; }
+
+.tab-panel { display:none; }
+.tab-panel.on { display:block; }
+
+/* Axis bars */
+.ax-item { margin-bottom:14px; }
+.ax-item:last-child { margin-bottom:0; }
+.ax-row { display:flex; justify-content:space-between; font-size:12px; color:#7c3aed; margin-bottom:6px; }
+.ax-row .hi { color:var(--pk); font-weight:700; }
+.ax-track { height:6px; background:rgba(167,139,250,.18); border-radius:6px; overflow:hidden; }
+.ax-fill {
+  height:100%; border-radius:6px; width:0;
+  background:linear-gradient(90deg,#f472b6,#a855f7);
+  transition:width 1.1s cubic-bezier(.22,1,.36,1);
+}
+
+/* Share button */
+.btn-share {
+  background:linear-gradient(135deg,rgba(244,114,182,.9),rgba(168,85,247,.9));
+  color:white; border:none; border-radius:100px;
+  padding:14px 40px; font-size:14px; font-weight:700;
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif;
+  cursor:pointer; letter-spacing:.06em;
+  box-shadow:0 6px 24px rgba(168,85,247,.35);
+  transition:transform .2s; -webkit-tap-highlight-color:transparent;
+  margin-top:8px;
+}
+.btn-share:active { transform:scale(.97); }
+
+.btn-retry {
+  background:rgba(255,255,255,.85); border:1.5px solid rgba(216,180,254,.6);
+  border-radius:100px; padding:12px 36px;
+  color:#9333ea; font-size:13px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif;
+  cursor:pointer; margin-top:10px; letter-spacing:.08em;
+  transition:all .25s; -webkit-tap-highlight-color:transparent;
+  backdrop-filter:blur(8px);
+}
+.btn-retry:active { background:rgba(237,233,254,.9); color:#5b21b6; }
+
+/* Toast */
+.toast {
+  position:fixed; bottom:32px; left:50%; transform:translateX(-50%);
+  background:rgba(91,33,182,.92); color:white;
+  padding:10px 24px; border-radius:100px;
+  font-size:13px; white-space:nowrap;
+  z-index:999; opacity:0; pointer-events:none;
+  transition:opacity .3s;
+}
+.toast.show { opacity:1; }
+
+/* ── History button ── */
+.btn-history {
+  background:rgba(255,255,255,.8); border:1.5px solid rgba(249,168,212,.6);
+  border-radius:100px; padding:10px 24px; font-size:12px; font-weight:700;
+  color:#ec4899; cursor:pointer; margin-bottom:10px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif;
+  transition:all .2s; -webkit-tap-highlight-color:transparent;
+  display:none; backdrop-filter:blur(8px);
+  box-shadow:0 2px 12px rgba(249,168,212,.25);
+}
+.btn-history:active { background:rgba(252,231,243,.9); }
+
+/* ── Compat matrix ── */
+.compat-section { margin-top:14px; }
+.compat-group { margin-bottom:14px; }
+.compat-label { font-size:10px; letter-spacing:.24em; font-weight:700; margin-bottom:8px; }
+.compat-label.best { color:#f59e0b; }
+.compat-label.good { color:#34d399; }
+.compat-label.care { color:#f472b6; }
+.compat-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.compat-chip {
+  background:rgba(167,139,250,.12); border:1px solid rgba(167,139,250,.3);
+  border-radius:8px; padding:5px 10px; font-size:12px; font-weight:600; color:#5b21b6;
+  display:flex; align-items:center; gap:5px;
+}
+.compat-chip .type-code { font-weight:800; color:#7c3aed; }
+.compat-note { font-size:12px; color:#7c3aed; line-height:1.7; margin-top:8px; }
+
+/* ── Celebrity / Fashion / Fortune ── */
+.celeb-list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.celeb-item {
+  background:rgba(167,139,250,.09); border:1px solid rgba(167,139,250,.2);
+  border-radius:10px; padding:10px 14px; font-size:13px; color:#4c1d95; line-height:1.5;
+}
+.celeb-name { font-weight:700; color:#7c3aed; }
+.celeb-role { font-size:11px; color:#a78bfa; }
+
+.fashion-card {
+  background:linear-gradient(135deg,rgba(244,114,182,.07),rgba(167,139,250,.07));
+  border:1px solid rgba(244,114,182,.2); border-radius:12px;
+  padding:14px 16px; margin-top:12px;
+}
+.fashion-title { font-size:10px; letter-spacing:.28em; color:#ec4899; font-weight:700; margin-bottom:8px; }
+.fashion-txt { font-size:13px; color:#4c1d95; line-height:1.85; }
+.color-dots { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+.color-dot { width:24px; height:24px; border-radius:50%; border:2px solid rgba(255,255,255,.8); box-shadow:0 2px 6px rgba(0,0,0,.15); }
+
+.fortune-card {
+  background:linear-gradient(135deg,rgba(251,191,36,.08),rgba(167,139,250,.08));
+  border:1px solid rgba(251,191,36,.25); border-radius:12px;
+  padding:16px; margin-bottom:12px;
+}
+.fortune-stars { font-size:18px; letter-spacing:3px; margin-bottom:6px; }
+.fortune-title { font-size:10px; letter-spacing:.28em; color:#f59e0b; font-weight:700; margin-bottom:6px; }
+.fortune-txt { font-size:13px; color:#4c1d95; line-height:1.85; }
+.fortune-lucky { display:flex; gap:12px; margin-top:10px; flex-wrap:wrap; }
+.lucky-item { background:rgba(251,191,36,.12); border-radius:8px; padding:5px 10px; font-size:11px; color:#92400e; }
+.lucky-item strong { font-weight:700; }
+
+.disclaimer {
+  text-align:center; font-size:10px; color:rgba(107,33,168,.45);
+  line-height:1.8; margin-top:6px; padding:0 16px;
+}
+.disclaimer a { color:rgba(107,33,168,.6); text-decoration:underline; cursor:pointer; }
+
+/* Animations */
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(20px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.fu  { animation:fadeUp .4s ease both; }
+.fu1 { animation:fadeUp .4s .1s ease both; opacity:0; }
+.fu2 { animation:fadeUp .4s .18s ease both; opacity:0; }
+
+@keyframes floatY {
+  0%,100% { transform:translateY(0); }
+  50%      { transform:translateY(-8px); }
+}
+.float { animation:floatY 3.5s ease-in-out infinite; }
+
+/* Sparkle dots on welcome */
+.sparkles { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.spark {
+  position:absolute; border-radius:50%;
+  background:rgba(249,168,212,.75);
+  animation:sparkle var(--d,3s) var(--delay,0s) ease-in-out infinite;
+}
+@keyframes sparkle {
+  0%,100% { opacity:0; transform:scale(0); }
+  50%      { opacity:1; transform:scale(1); }
+}
+
+/* ── 十二支 オプションアイコン ── */
+.opt-zodiac {
+  display:flex; align-items:center; justify-content:center;
+  width:40px; height:40px; flex-shrink:0;
+  background:rgba(255,255,255,0.7);
+  border-radius:50%;
+  box-shadow:0 2px 8px rgba(168,85,247,.10);
+  border:1.5px solid rgba(216,180,254,0.35);
+}
+.opt-zodiac svg { width:34px; height:34px; display:block; }
+
+/* ── 結果画面 十二支デコレーション ── */
+.rz-row {
+  display:flex; gap:10px; flex-wrap:wrap;
+  margin-bottom:14px; align-items:flex-start;
+}
+.rz-icon {
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  background:rgba(255,255,255,0.75);
+  border-radius:14px; padding:6px 7px;
+  border:1px solid rgba(216,180,254,0.4);
+  box-shadow:0 2px 8px rgba(168,85,247,.08);
+}
+.rz-icon svg { width:40px; height:40px; display:block; }
+.rz-name { font-size:9px; color:#9333ea; font-weight:600; letter-spacing:.04em; }
+
+/* ── kawaii フローティング装飾 ── */
+@keyframes floatKawaii {
+  0%,100% { transform:translateY(0) rotate(-5deg); }
+  50%      { transform:translateY(-12px) rotate(5deg); }
+}
+.kw-deco {
+  position:fixed; pointer-events:none; z-index:0;
+  font-size:20px; opacity:0.22;
+  animation:floatKawaii var(--kd,4s) var(--kdelay,0s) ease-in-out infinite;
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<!-- ══ Kawaii 背景デコレーション ══════════════════════ -->
+<div class="kw-deco" style="top:6%;left:4%;--kd:4.2s;--kdelay:0s">🌸</div>
+<div class="kw-deco" style="top:14%;right:6%;--kd:3.8s;--kdelay:.6s">⭐</div>
+<div class="kw-deco" style="top:32%;left:2%;--kd:5.1s;--kdelay:1.1s">🌷</div>
+<div class="kw-deco" style="top:55%;right:3%;--kd:4.5s;--kdelay:.3s">✨</div>
+<div class="kw-deco" style="top:72%;left:5%;--kd:3.6s;--kdelay:.9s">🌈</div>
+<div class="kw-deco" style="top:85%;right:7%;--kd:4.8s;--kdelay:.5s">💫</div>
+<div class="kw-deco" style="top:40%;right:1%;--kd:6s;--kdelay:1.4s">🍭</div>
+<div class="kw-deco" style="top:20%;left:7%;--kd:5.5s;--kdelay:.2s">🦋</div>
+
+<!-- ══ WELCOME ══════════════════════════════════════ -->
+<div class="screen active" id="welcome">
+  <div class="hero-badge">Soul Map · 魂の地図</div>
+  <div class="char-wrap float" id="char-welcome"></div>
+  <h1 class="welcome-title">MBTI <span>64</span>分類</h1>
+  <p class="welcome-sub">6軸・32問で解析する<br>あなただけの深層パーソナリティ</p>
+  <div class="feat-list">
+    <div class="feat-item">
+      <div class="feat-icon">🔮</div>
+      <div>
+        <div class="feat-label">64分類で深く理解</div>
+        <div class="feat-desc">従来の16タイプにメンタルスタンスとソーシャルスタイルを加えた、より詳細な診断</div>
+      </div>
+    </div>
+    <div class="feat-item">
+      <div class="feat-icon">💡</div>
+      <div>
+        <div class="feat-label">実生活に役立つ洞察</div>
+        <div class="feat-desc">恋愛・仕事・人間関係など、シーン別のアドバイスを提供</div>
+      </div>
+    </div>
+  </div>
+  <button class="btn-history" id="btn-history" onclick="loadHistory()">✨ 前回の結果を見る</button>
+  <button class="btn-start" onclick="startQuiz()">診断を始める</button>
+  <p class="welcome-note">約5分で完了 ／ 全32問</p>
+</div>
+
+<!-- ══ QUESTION ══════════════════════════════════════ -->
+<div class="screen" id="question">
+  <div class="progress-outer">
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-meta">
+      <span class="p-axis" id="p-axis"></span>
+      <span class="p-count" id="p-count"></span>
+    </div>
+  </div>
+
+  <div class="q-num" id="q-num"></div>
+
+  <div class="card q-card fu" id="q-card">
+    <div class="q-text" id="q-text"></div>
+  </div>
+
+  <div class="opts fu1" id="opts">
+    <button class="opt" id="opt-a" onclick="pick(0)">
+      <div class="opt-bub">A</div>
+      <div class="opt-zodiac" id="oz-a"></div>
+      <div id="opt-a-t"></div>
+    </button>
+    <button class="opt" id="opt-b" onclick="pick(1)">
+      <div class="opt-bub">B</div>
+      <div class="opt-zodiac" id="oz-b"></div>
+      <div id="opt-b-t"></div>
+    </button>
+    <button class="opt" id="opt-c" onclick="pick(2)">
+      <div class="opt-bub">C</div>
+      <div class="opt-zodiac" id="oz-c"></div>
+      <div id="opt-c-t"></div>
+    </button>
+    <button class="opt" id="opt-d" onclick="pick(3)">
+      <div class="opt-bub">D</div>
+      <div class="opt-zodiac" id="oz-d"></div>
+      <div id="opt-d-t"></div>
+    </button>
+  </div>
+</div>
+
+<!-- 問題画面マスコット（右下固定） -->
+<div class="q-mascot float" id="q-mascot"></div>
+
+<!-- ══ LOADING ════════════════════════════════════════ -->
+<div class="screen" id="loading">
+  <div class="loading-char float" id="char-loading"></div>
+  <div class="loading-ring"></div>
+  <div>
+    <div class="loading-txt">あなたの深層を読み解いています…</div>
+    <div class="loading-subtxt">64タイプのマトリクスで分析中</div>
+  </div>
+</div>
+
+<!-- ══ RESULT ═════════════════════════════════════════ -->
+<div class="screen" id="result">
+  <div class="result-hero">
+    <div class="result-char float" id="char-result"></div>
+    <div class="r-tag">Your Soul Map</div>
+    <div class="r-code" id="r-code"></div>
+    <div class="r-archetype" id="r-arch"></div>
+    <div class="r-sublabel" id="r-subl"></div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tabs">
+      <button class="tab on" onclick="switchTab(0)">性格</button>
+      <button class="tab"    onclick="switchTab(1)">恋愛</button>
+      <button class="tab"    onclick="switchTab(2)">仕事</button>
+      <button class="tab"    onclick="switchTab(3)">相性</button>
+      <button class="tab"    onclick="switchTab(4)">運勢</button>
+    </div>
+  </div>
+
+  <div class="card result-card" style="max-width:480px;width:100%;margin-bottom:12px">
+    <!-- 性格 -->
+    <div id="tab-0" class="tab-panel on">
+      <div class="rz-row" id="rz-0"></div>
+      <div class="card-lbl">性格タイプ解説</div>
+      <div class="card-txt" id="r-desc-char"></div>
+      <div class="celeb-list" id="r-celeb"></div>
+      <div class="fashion-card">
+        <div class="fashion-title">ファッション・カラー</div>
+        <div class="fashion-txt" id="r-fashion-txt"></div>
+        <div class="color-dots" id="r-colors"></div>
+      </div>
+    </div>
+    <!-- 恋愛 -->
+    <div id="tab-1" class="tab-panel">
+      <div class="rz-row" id="rz-1"></div>
+      <div class="card-lbl">恋愛スタイル</div>
+      <div class="card-txt" id="r-desc-love"></div>
+    </div>
+    <!-- 仕事 -->
+    <div id="tab-2" class="tab-panel">
+      <div class="rz-row" id="rz-2"></div>
+      <div class="card-lbl">仕事・強み</div>
+      <div class="card-txt" id="r-desc-work"></div>
+    </div>
+    <!-- 相性 -->
+    <div id="tab-3" class="tab-panel">
+      <div class="rz-row" id="rz-3"></div>
+      <div class="card-lbl">相性・人間関係</div>
+      <div class="card-txt" id="r-desc-rel"></div>
+      <div class="compat-section" id="r-compat"></div>
+    </div>
+    <!-- 運勢 -->
+    <div id="tab-4" class="tab-panel">
+      <div class="rz-row" id="rz-4"></div>
+      <div class="card-lbl">今日の運勢</div>
+      <div id="r-fortune"></div>
+    </div>
+  </div>
+
+  <div class="card result-card" style="max-width:480px;width:100%;margin-bottom:14px">
+    <div class="card-lbl">6軸スコア</div>
+    <div id="r-axes"></div>
+  </div>
+
+  <button class="btn-share" onclick="shareResult()">📤 結果をシェアする</button>
+  <button class="btn-retry" onclick="resetQuiz()">もう一度診断する</button>
+  <p class="disclaimer">本診断はエンターテインメント目的であり、医学・心理学的診断ではありません。<br><a onclick="showDisclaimer()">利用規約・プライバシーポリシー</a></p>
+</div>
+
+<div class="toast" id="toast">コピーしました！SNSに貼り付けてね✨</div>
+
+<!-- Disclaimer modal -->
+<div id="modal-overlay" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(26,10,53,.85);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
+  <div style="background:white;border-radius:20px;padding:28px 24px;max-width:420px;width:100%;max-height:80vh;overflow-y:auto;">
+    <h2 style="font-size:16px;font-weight:700;color:#5b21b6;margin-bottom:14px;">利用規約・プライバシーポリシー</h2>
+    <p style="font-size:13px;color:#4c1d95;line-height:1.9;">
+      本アプリは心理学的エンターテインメント目的のツールです。MBTI®は Myers-Briggs Type Indicator® の登録商標であり、本アプリとは無関係です。<br><br>
+      <strong>個人情報の取扱い：</strong>本アプリはサーバーへの通信を行いません。回答データは端末内（localStorage）にのみ保存され、第三者に送信されることはありません。<br><br>
+      <strong>診断結果について：</strong>本診断結果は医学的・心理学的診断に代わるものではありません。あくまで参考情報としてご活用ください。<br><br>
+      <strong>免責事項：</strong>診断結果の利用によって生じた損害について、本サービスは一切の責任を負いません。
+    </p>
+    <button onclick="closeDisclaimer()" style="margin-top:18px;width:100%;background:linear-gradient(135deg,#f472b6,#a855f7);color:white;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">閉じる</button>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════
+   SVG CHARACTERS
+   ════════════════════════════════════════════════════ */
+/* ──────────────────────────────────────────────────
+   AI美女イラスト風 アニメキャラクター SVG
+   大きな瞳・グラデーション肌・繊細なまつ毛・艶やか
+────────────────────────────────────────────────── */
+function charSVG(hairC, hairDk, eyeC, dressC, acc) {
+  const id = Math.random().toString(36).slice(2,6);
+  return `<svg viewBox="0 0 160 235" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="sk${id}" cx="44%" cy="36%">
+    <stop offset="0%" stop-color="#fff9f5"/><stop offset="55%" stop-color="#fde8d6"/><stop offset="100%" stop-color="#f8d4b8"/>
+  </radialGradient>
+  <radialGradient id="ey${id}" cx="32%" cy="26%">
+    <stop offset="0%" stop-color="${eyeC}" stop-opacity="0.75"/><stop offset="55%" stop-color="${eyeC}"/><stop offset="100%" stop-color="${hairDk}"/>
+  </radialGradient>
+  <linearGradient id="hr${id}" x1="20%" y1="0%" x2="80%" y2="100%">
+    <stop offset="0%" stop-color="rgba(255,255,255,0.72)"/><stop offset="25%" stop-color="${hairC}"/><stop offset="75%" stop-color="${hairC}"/><stop offset="100%" stop-color="${hairDk}"/>
+  </linearGradient>
+  <radialGradient id="dr${id}" cx="38%" cy="4%">
+    <stop offset="0%" stop-color="rgba(255,255,255,0.62)"/><stop offset="100%" stop-color="${dressC}"/>
+  </radialGradient>
+</defs>
+
+<!-- shadow -->
+<ellipse cx="80" cy="232" rx="50" ry="7" fill="rgba(140,80,200,0.10)"/>
+
+<!-- ── dress ── -->
+<path d="M42,140 C33,172 29,206 31,228 L129,228 C131,206 127,172 118,140 C102,154 58,154 42,140Z" fill="url(#dr${id})"/>
+<path d="M42,143 C35,168 32,200 33,224 L80,228Z" fill="rgba(255,255,255,0.18)"/>
+<path d="M32,214 Q56,206 80,210 Q104,206 128,214 Q104,221 80,218 Q56,221 32,214Z" fill="rgba(255,255,255,0.24)"/>
+<!-- arms -->
+<path d="M42,144 C31,150 23,167 23,184 C23,193 28,197 32,194 L38,166Z" fill="${dressC}"/>
+<ellipse cx="21" cy="188" rx="8.5" ry="8.5" fill="url(#sk${id})"/>
+<path d="M118,144 C129,150 137,167 137,184 C137,193 132,197 128,194 L122,166Z" fill="${dressC}"/>
+<ellipse cx="139" cy="188" rx="8.5" ry="8.5" fill="url(#sk${id})"/>
+<!-- sleeve lace -->
+<path d="M17,187 Q23,194 31,190" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M143,187 Q137,194 129,190" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="2.2" stroke-linecap="round"/>
+<!-- neck -->
+<rect x="72" y="128" width="16" height="18" rx="7" fill="url(#sk${id})"/>
+<!-- ribbon bow at collar -->
+<path d="M66,149 C66,149 57,141 61,136 C65,131 75,135 76,142Z" fill="${hairC}"/>
+<path d="M94,149 C94,149 103,141 99,136 C95,131 85,135 84,142Z" fill="${hairC}"/>
+<ellipse cx="80" cy="142" rx="9" ry="6.5" fill="${hairC}"/>
+<circle cx="80" cy="142" r="3.5" fill="rgba(255,255,255,0.52)"/>
+<circle cx="78" cy="140" r="1.5" fill="rgba(255,255,255,0.35)"/>
+
+<!-- ── hair back ── -->
+<ellipse cx="80" cy="86" rx="54" ry="59" fill="${hairDk}" opacity="0.58"/>
+<!-- side strands -->
+<path d="M27,82 C17,103 15,132 21,152 C25,146 27,120 27,98Z" fill="url(#hr${id})"/>
+<path d="M133,82 C143,103 145,132 139,152 C135,146 133,120 133,98Z" fill="url(#hr${id})"/>
+
+<!-- ── face ── -->
+<ellipse cx="80" cy="95" rx="46" ry="51" fill="url(#sk${id})"/>
+<!-- subtle face shadow under chin -->
+<ellipse cx="80" cy="140" rx="30" ry="7" fill="rgba(200,140,180,0.10)"/>
+
+<!-- ── hair front / bangs ── -->
+<path d="M34,86 C38,54 80,40 80,40 C80,40 122,54 126,86" fill="url(#hr${id})"/>
+<path d="M44,76 C46,54 58,46 67,52" fill="url(#hr${id})"/>
+<path d="M116,76 C114,54 102,46 93,52" fill="url(#hr${id})"/>
+<path d="M60,54 C64,42 74,38 80,40 C86,38 96,42 100,54" fill="url(#hr${id})"/>
+<!-- hair shine streaks -->
+<ellipse cx="63" cy="55" rx="13" ry="5.5" fill="rgba(255,255,255,0.52)" transform="rotate(-22,63,55)"/>
+<ellipse cx="102" cy="58" rx="7" ry="3.5" fill="rgba(255,255,255,0.34)" transform="rotate(16,102,58)"/>
+<ellipse cx="76" cy="46" rx="6" ry="2.5" fill="rgba(255,255,255,0.28)" transform="rotate(-8,76,46)"/>
+
+<!-- ── EYES ── -->
+<!-- whites -->
+<ellipse cx="62" cy="97" rx="16" ry="18" fill="white"/>
+<ellipse cx="98" cy="97" rx="16" ry="18" fill="white"/>
+<!-- iris -->
+<ellipse cx="62" cy="101" rx="12" ry="14" fill="url(#ey${id})"/>
+<ellipse cx="98" cy="101" rx="12" ry="14" fill="url(#ey${id})"/>
+<!-- pupil -->
+<ellipse cx="62" cy="103" rx="7" ry="8.5" fill="#0c0820"/>
+<ellipse cx="98" cy="103" rx="7" ry="8.5" fill="#0c0820"/>
+<!-- iris shimmer ring -->
+<ellipse cx="62" cy="101" rx="12" ry="14" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+<ellipse cx="98" cy="101" rx="12" ry="14" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+<!-- main sparkle (large) -->
+<circle cx="68" cy="91" r="5" fill="white"/>
+<circle cx="104" cy="91" r="5" fill="white"/>
+<!-- secondary sparkle -->
+<circle cx="58" cy="107" r="2.4" fill="white" opacity="0.82"/>
+<circle cx="94" cy="107" r="2.4" fill="white" opacity="0.82"/>
+<!-- micro sparkle -->
+<circle cx="70" cy="108" r="1.5" fill="white" opacity="0.52"/>
+<circle cx="106" cy="108" r="1.5" fill="white" opacity="0.52"/>
+<circle cx="65" cy="92" r="1.8" fill="rgba(255,255,255,0.68)"/>
+<circle cx="101" cy="92" r="1.8" fill="rgba(255,255,255,0.68)"/>
+<!-- upper eyelash filled bar -->
+<path d="M46,88 C51,81 57,79 62,80 C67,79 74,81 78,88" fill="${hairDk}" opacity="0.92"/>
+<path d="M82,88 C87,81 93,79 98,80 C103,79 110,81 114,88" fill="${hairDk}" opacity="0.92"/>
+<!-- lash tip lines - left eye -->
+<line x1="47" y1="88" x2="42" y2="81" stroke="${hairDk}" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/>
+<line x1="51" y1="86" x2="47" y2="79" stroke="${hairDk}" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+<line x1="55" y1="84" x2="52" y2="78" stroke="${hairDk}" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>
+<line x1="78" y1="88" x2="83" y2="81" stroke="${hairDk}" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/>
+<line x1="74" y1="86" x2="78" y2="79" stroke="${hairDk}" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+<!-- lash tip lines - right eye -->
+<line x1="83" y1="88" x2="78" y2="81" stroke="${hairDk}" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/>
+<line x1="87" y1="86" x2="83" y2="79" stroke="${hairDk}" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+<line x1="91" y1="84" x2="88" y2="78" stroke="${hairDk}" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>
+<line x1="114" y1="88" x2="119" y2="81" stroke="${hairDk}" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/>
+<line x1="110" y1="86" x2="114" y2="79" stroke="${hairDk}" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+<!-- lower lash -->
+<path d="M46,114 C52,119 57,120 62,119" fill="none" stroke="${hairDk}" stroke-width="0.9" stroke-linecap="round" opacity="0.32"/>
+<path d="M62,119 C67,120 72,119 78,114" fill="none" stroke="${hairDk}" stroke-width="0.9" stroke-linecap="round" opacity="0.32"/>
+<path d="M82,114 C88,119 93,120 98,119" fill="none" stroke="${hairDk}" stroke-width="0.9" stroke-linecap="round" opacity="0.32"/>
+<path d="M98,119 C103,120 108,119 114,114" fill="none" stroke="${hairDk}" stroke-width="0.9" stroke-linecap="round" opacity="0.32"/>
+<!-- eyebrows (elegant arched) -->
+<path d="M44,79 C49,73 56,71 63,73" fill="none" stroke="${hairDk}" stroke-width="2.6" stroke-linecap="round" opacity="0.88"/>
+<path d="M116,79 C111,73 104,71 97,73" fill="none" stroke="${hairDk}" stroke-width="2.6" stroke-linecap="round" opacity="0.88"/>
+<!-- eyebrow highlight -->
+<path d="M47,78 C51,73 56,72 61,74" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1" stroke-linecap="round"/>
+<path d="M113,78 C109,73 104,72 99,74" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1" stroke-linecap="round"/>
+
+<!-- ── nose (elegant subtle) ── -->
+<path d="M77,113 Q80,117 83,113" fill="none" stroke="#d49070" stroke-width="1.2" stroke-linecap="round" opacity="0.52"/>
+<circle cx="77" cy="114" r="1.3" fill="#d08060" opacity="0.32"/>
+<circle cx="83" cy="114" r="1.3" fill="#d08060" opacity="0.32"/>
+
+<!-- ── lips (bow-shape with gloss) ── -->
+<path d="M70,123 Q74,120 80,122 Q86,120 90,123" fill="none" stroke="#e08080" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M70,124 Q80,133 90,124 Q86,124 80,126 Q74,124 70,124Z" fill="rgba(248,168,168,0.38)"/>
+<path d="M72,124 Q80,132 88,124" fill="none" stroke="#e8a0a0" stroke-width="1.1" stroke-linecap="round" opacity="0.62"/>
+<!-- lip gloss highlight -->
+<ellipse cx="80" cy="124" rx="5.5" ry="2.2" fill="rgba(255,255,255,0.38)"/>
+
+<!-- ── cheek blush ── -->
+<ellipse cx="40" cy="112" rx="16" ry="9" fill="#ffb3cc" opacity="0.42"/>
+<ellipse cx="120" cy="112" rx="16" ry="9" fill="#ffb3cc" opacity="0.42"/>
+<circle cx="33" cy="110" r="2" fill="rgba(255,255,255,0.88)"/>
+<circle cx="127" cy="110" r="2" fill="rgba(255,255,255,0.88)"/>
+<circle cx="40" cy="104" r="1.3" fill="rgba(255,180,210,0.55)"/>
+<circle cx="120" cy="104" r="1.3" fill="rgba(255,180,210,0.55)"/>
+
+${acc}
+</svg>`;
+}
+
+const ACC = {
+  /* A型 — 統率型: エレガントなティアラ */
+  crown:`
+<path d="M48,44 L61,19 L73,40 L80,15 L87,40 L99,19 L112,44 L109,52 L51,52Z" fill="#fbbf24"/>
+<path d="M51,46 Q80,43 109,46" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
+<circle cx="80" cy="22" r="7" fill="#f87171"/><circle cx="80" cy="22" r="3.5" fill="rgba(255,255,255,0.62)"/>
+<circle cx="63" cy="33" r="4.5" fill="#60a5fa"/><circle cx="63" cy="33" r="2" fill="rgba(255,255,255,0.5)"/>
+<circle cx="97" cy="33" r="4.5" fill="#34d399"/><circle cx="97" cy="33" r="2" fill="rgba(255,255,255,0.5)"/>
+<circle cx="70" cy="44" r="3" fill="rgba(255,255,255,0.62)"/>
+<circle cx="90" cy="44" r="3" fill="rgba(255,255,255,0.62)"/>
+<path d="M80,14 L82,20 L88,20 L83,24 L85,30 L80,26 L75,30 L77,24 L72,20 L78,20Z" fill="rgba(255,255,255,0.42)"/>
+<circle cx="22" cy="54" r="3" fill="#fbbf24" opacity="0.65"/>
+<circle cx="138" cy="50" r="2.5" fill="#fbbf24" opacity="0.6"/>`,
+
+  /* B型 — 調和型: ハートフラワークラウン */
+  hearts:`
+<path d="M80,24 C80,24 65,10 56,17 C47,24 53,38 80,53 C107,38 113,24 104,17 C95,10 80,24 80,24Z" fill="#f9a8d4"/>
+<circle cx="68" cy="22" r="5" fill="rgba(255,255,255,0.48)"/>
+<circle cx="80" cy="18" r="2.5" fill="rgba(255,255,255,0.35)"/>
+<path d="M36,54 C36,54 29,47 25,51 C21,55 25,63 36,69 C47,63 51,55 47,51 C43,47 36,54 36,54Z" fill="#fda4af" opacity="0.72"/>
+<path d="M124,54 C124,54 117,47 113,51 C109,55 113,63 124,69 C135,63 139,55 135,51 C131,47 124,54 124,54Z" fill="#fda4af" opacity="0.72"/>
+<circle cx="28" cy="45" r="3" fill="#fbbf24" opacity="0.72"/>
+<circle cx="132" cy="45" r="3" fill="#fbbf24" opacity="0.72"/>
+<circle cx="22" cy="72" r="2" fill="#f9a8d4" opacity="0.8"/>
+<circle cx="138" cy="72" r="2" fill="#f9a8d4" opacity="0.8"/>
+<circle cx="140" cy="58" r="1.5" fill="#fbbf24" opacity="0.55"/>`,
+
+  /* C型 — 探求型: マジックスターワンド */
+  wand:`
+<line x1="110" y1="70" x2="132" y2="94" stroke="#c084fc" stroke-width="5.5" stroke-linecap="round"/>
+<rect x="108" y="72" width="8" height="5" rx="2" fill="#fbbf24" transform="rotate(40,112,74.5)"/>
+<path d="M106,16 L110,30 L125,30 L113,39 L117,53 L106,44 L95,53 L99,39 L87,30 L102,30Z" fill="#fbbf24"/>
+<path d="M106,22 L109,31 L120,31 L112,37 L115,46 L106,40 L97,46 L100,37 L92,31 L103,31Z" fill="#fef9c3" opacity="0.88"/>
+<circle cx="106" cy="36" r="4.5" fill="rgba(255,255,255,0.52)"/>
+<circle cx="136" cy="64" r="5.5" fill="#fbbf24" opacity="0.8"/>
+<circle cx="143" cy="54" r="3" fill="#fbbf24" opacity="0.62"/>
+<circle cx="138" cy="76" r="2.5" fill="#c084fc" opacity="0.62"/>
+<path d="M22,50 L24,57 L31,57 L26,61 L28,68 L22,64 L16,68 L18,61 L13,57 L20,57Z" fill="#c084fc" opacity="0.72"/>
+<circle cx="18" cy="76" r="2.5" fill="#c084fc" opacity="0.55"/>
+<circle cx="28" cy="38" r="2" fill="#fbbf24" opacity="0.52)"/>`,
+
+  /* D型 — 慎重型: 本＋スターブックマーク */
+  book:`
+<rect x="36" y="16" width="88" height="58" rx="5" fill="#818cf8"/>
+<rect x="36" y="16" width="10" height="58" rx="5" fill="#a5b4fc"/>
+<line x1="46" y1="16" x2="46" y2="74" stroke="#6366f1" stroke-width="2.5"/>
+<rect x="46" y="16" width="78" height="58" rx="0" fill="#c7d2fe" opacity="0.52"/>
+<line x1="56" y1="28" x2="116" y2="28" stroke="white" stroke-width="2" opacity="0.65"/>
+<line x1="56" y1="36" x2="116" y2="36" stroke="white" stroke-width="2" opacity="0.65"/>
+<line x1="56" y1="44" x2="116" y2="44" stroke="white" stroke-width="2" opacity="0.65"/>
+<line x1="56" y1="52" x2="90" y2="52" stroke="white" stroke-width="2" opacity="0.65"/>
+<rect x="104" y="12" width="9" height="26" rx="4" fill="#f472b6"/>
+<path d="M104,38 L108.5,47 L113,38" fill="#f472b6"/>
+<circle cx="108.5" cy="20" r="3" fill="rgba(255,255,255,0.62)"/>
+<path d="M20,36 L22,43 L29,43 L24,47 L26,54 L20,50 L14,54 L16,47 L11,43 L18,43Z" fill="#a5b4fc" opacity="0.68"/>
+<circle cx="28" cy="58" r="2.5" fill="#c084fc" opacity="0.6"/>
+<circle cx="132" cy="54" r="2.5" fill="#c084fc" opacity="0.6"/>`,
+
+  /* W — ウェルカム: フラワーコロン＋スター */
+  sparkle:`
+<ellipse cx="80" cy="14" rx="6" ry="10" fill="#fce7f3"/>
+<ellipse cx="80" cy="40" rx="6" ry="10" fill="#fce7f3"/>
+<ellipse cx="66" cy="27" rx="10" ry="6" fill="#fce7f3"/>
+<ellipse cx="94" cy="27" rx="10" ry="6" fill="#fce7f3"/>
+<ellipse cx="70" cy="17" rx="6" ry="9" fill="#fce7f3" transform="rotate(-45,70,17)"/>
+<ellipse cx="90" cy="17" rx="6" ry="9" fill="#fce7f3" transform="rotate(45,90,17)"/>
+<ellipse cx="70" cy="37" rx="6" ry="9" fill="#fce7f3" transform="rotate(45,70,37)"/>
+<ellipse cx="90" cy="37" rx="6" ry="9" fill="#fce7f3" transform="rotate(-45,90,37)"/>
+<circle cx="80" cy="27" r="10" fill="#f9a8d4"/>
+<circle cx="80" cy="27" r="5.5" fill="rgba(255,255,255,0.62)"/>
+<circle cx="54" cy="40" r="9" fill="#fce7f3" stroke="#f9a8d4" stroke-width="2"/>
+<circle cx="54" cy="40" r="5" fill="#f472b6"/>
+<circle cx="106" cy="40" r="9" fill="#fce7f3" stroke="#f9a8d4" stroke-width="2"/>
+<circle cx="106" cy="40" r="5" fill="#f472b6"/>
+<path d="M26,52 L28,59 L35,59 L30,63 L32,70 L26,66 L20,70 L22,63 L17,59 L24,59Z" fill="#fbbf24" opacity="0.80"/>
+<path d="M134,52 L136,59 L143,59 L138,63 L140,70 L134,66 L128,70 L130,63 L125,59 L132,59Z" fill="#f472b6" opacity="0.80"/>
+<circle cx="22" cy="76" r="3" fill="#c084fc" opacity="0.68"/>
+<circle cx="138" cy="76" r="3" fill="#fbbf24" opacity="0.68"/>
+<circle cx="18" cy="46" r="2" fill="#f9a8d4" opacity="0.62"/>
+<circle cx="142" cy="46" r="2" fill="#a5f3fc" opacity="0.62"/>`
+};
+
+/* ──────────────────────────────────────────────────
+   ウェルカム専用キャラ: カジュアルアニメイラスト風
+   白金ブロンドなびき髪・目閉じ大笑・チョーカー
+   水色オーバーサイズデニムジャケット・黒パンツ
+   右拳高く上げたダイナミックポーズ (全身)
+────────────────────────────────────────────────── */
+function welcomeCharSVG() {
+  return `<svg viewBox="0 0 210 310" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(0,14)">
+
+<!-- shadow -->
+<ellipse cx="105" cy="290" rx="58" ry="8" fill="rgba(100,140,180,0.12)"/>
+
+<!-- ══ 黒パンツ ══ -->
+<path d="M84,248 L78,292 L94,292 L106,268 L118,268 L130,292 L132,292 L126,248Z" fill="#28283a"/>
+<path d="M84,252 C82,268 80,282 80,290" fill="none" stroke="#1e1e2e" stroke-width="1.2" opacity="0.5"/>
+<path d="M126,252 C128,268 130,282 130,290" fill="none" stroke="#1e1e2e" stroke-width="1.2" opacity="0.5"/>
+
+<!-- ══ 白インナー ══ -->
+<path d="M88,140 C76,146 68,168 62,192 L148,192 C142,168 134,146 122,140Z" fill="#f5f5f8"/>
+<path d="M100,140 C99,162 98,180 98,192" fill="none" stroke="#d8d8e4" stroke-width="1" opacity="0.55"/>
+<path d="M110,140 C111,162 112,180 112,192" fill="none" stroke="#d8d8e4" stroke-width="1" opacity="0.55"/>
+
+<!-- ══ ジャケット本体 ══ -->
+<path d="M46,262 C44,234 48,208 56,186 L88,186 L88,140 L105,132 L122,140 L122,186 L154,186 C162,208 166,234 164,262Z" fill="#b8d4f0"/>
+<!-- ジャケット前開き -->
+<path d="M94,176 L96,252 L105,240 L114,252 L116,176 C112,164 94,164 94,176Z" fill="#eff4fb"/>
+<!-- ラペル -->
+<path d="M94,176 L98,198 L106,186Z" fill="#8ab8d8"/>
+<path d="M116,176 L112,198 L104,186Z" fill="#8ab8d8"/>
+<!-- ジャケットしわ -->
+<path d="M56,192 C54,220 50,240 48,260" fill="none" stroke="#7aa8d0" stroke-width="1.4" opacity="0.38"/>
+<path d="M154,192 C156,220 160,240 162,260" fill="none" stroke="#7aa8d0" stroke-width="1.4" opacity="0.38"/>
+<!-- ポケット -->
+<rect x="50" y="210" width="28" height="20" rx="5" fill="rgba(255,255,255,0.18)" stroke="#88b8d8" stroke-width="1.4"/>
+<line x1="50" y1="216" x2="78" y2="216" stroke="#88b8d8" stroke-width="0.8" opacity="0.45"/>
+<!-- 裾ライン -->
+<path d="M46,256 Q105,250 164,256" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8"/>
+
+<!-- ══ 左袖 (垂れている) ══ -->
+<path d="M56,190 C38,202 26,228 20,252" fill="none" stroke="#b8d4f0" stroke-width="32" stroke-linecap="round"/>
+<path d="M48,204 C38,222 30,240 26,254" fill="none" stroke="#98c0e4" stroke-width="1.5" opacity="0.45"/>
+<ellipse cx="19" cy="254" rx="16" ry="8" fill="#9ac0e0" opacity="0.5"/>
+<ellipse cx="18" cy="260" rx="13" ry="15" fill="#f0e6dc"/>
+<path d="M10,258 C8,266 10,274 16,276" fill="none" stroke="#e0d0c4" stroke-width="1.4" stroke-linecap="round" opacity="0.48"/>
+<path d="M12,256 L11,268" stroke="#d8c8b8" stroke-width="1" opacity="0.42" stroke-linecap="round"/>
+<path d="M17,254 L16,266" stroke="#d8c8b8" stroke-width="1" opacity="0.42" stroke-linecap="round"/>
+
+<!-- ══ 右袖 (高く上げている!) ══ -->
+<path d="M154,190 C172,168 184,136 188,100" fill="none" stroke="#b8d4f0" stroke-width="32" stroke-linecap="round"/>
+<path d="M162,184 C174,162 182,136 186,110" fill="none" stroke="#98c0e4" stroke-width="1.5" opacity="0.48"/>
+<ellipse cx="188" cy="98" rx="16" ry="8" fill="#9ac0e0" opacity="0.55"/>
+<!-- 右拳 -->
+<ellipse cx="188" cy="82" rx="15" ry="17" fill="#f0e6dc"/>
+<path d="M176,82 L180,70 L188,68 L196,72 L198,82" fill="#f0e6dc" stroke="#e0d0c4" stroke-width="1.3"/>
+<line x1="178" y1="81" x2="181" y2="70" stroke="#d0c0b0" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/>
+<line x1="184" y1="79" x2="185" y2="68" stroke="#d0c0b0" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/>
+<line x1="191" y1="80" x2="192" y2="70" stroke="#d0c0b0" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/>
+
+<!-- ══ 首 ══ -->
+<rect x="96" y="124" width="20" height="22" rx="9" fill="#f5ede5"/>
+<!-- チョーカー -->
+<rect x="87" y="138" width="36" height="8" rx="4" fill="#22222e"/>
+<circle cx="105" cy="142" r="4.5" fill="#6e7888"/>
+<circle cx="105" cy="142" r="2.5" fill="#9098a8"/>
+<circle cx="105" cy="142" r="1.2" fill="#c0c8d8"/>
+
+<!-- ══ 顔 ══ -->
+<ellipse cx="105" cy="88" rx="52" ry="56" fill="#f5ede5"/>
+<ellipse cx="105" cy="136" rx="32" ry="8" fill="rgba(190,140,150,0.07)"/>
+
+<!-- ══ 後ろ髪 (白金、風になびく) ══ -->
+<ellipse cx="105" cy="84" rx="58" ry="64" fill="#e8e4da" opacity="0.58"/>
+<!-- 左に流れるストランド -->
+<path d="M50,72 C28,98 16,146 20,180" fill="none" stroke="#e0dace" stroke-width="28" stroke-linecap="round"/>
+<path d="M44,64 C20,92 10,144 16,178" fill="none" stroke="#d8d2c6" stroke-width="18" stroke-linecap="round"/>
+<path d="M38,70 C14,100 6,152 12,182" fill="none" stroke="#ddd8ce" stroke-width="11" stroke-linecap="round"/>
+<!-- 右にダイナミックになびくストランド (上げた腕方向) -->
+<path d="M162,68 C182,44 194,14 190,2" fill="none" stroke="#e8e2d8" stroke-width="24" stroke-linecap="round"/>
+<path d="M166,78 C188,52 198,20 194,4" fill="none" stroke="#e0dad0" stroke-width="17" stroke-linecap="round"/>
+<path d="M164,90 C186,64 198,34 194,12" fill="none" stroke="#ddd8ce" stroke-width="12" stroke-linecap="round"/>
+<path d="M158,60 C176,34 182,8 178,2" fill="none" stroke="#d6d0c6" stroke-width="8" stroke-linecap="round"/>
+<path d="M160,52 C176,26 180,4 176,2" fill="none" stroke="#e2dcd2" stroke-width="5" stroke-linecap="round"/>
+
+<!-- ══ 前髪/バング ══ -->
+<path d="M54,88 C58,50 105,34 105,34 C105,34 152,50 156,88" fill="#eee8de"/>
+<path d="M64,78 C66,52 80,42 92,50" fill="#eee8de"/>
+<path d="M146,78 C144,52 130,42 118,50" fill="#eee8de"/>
+<path d="M80,48 C86,36 96,30 105,34 C114,30 124,36 130,48" fill="#eee8de"/>
+<!-- 毛流れライン -->
+<path d="M58,98 C64,66 88,48 105,44" fill="none" stroke="#c8c2b6" stroke-width="1.5" stroke-linecap="round" opacity="0.46"/>
+<path d="M152,98 C146,66 122,48 105,44" fill="none" stroke="#c8c2b6" stroke-width="1.5" stroke-linecap="round" opacity="0.46"/>
+<path d="M70,64 C78,50 92,42 102,46" fill="none" stroke="#c8c2b6" stroke-width="1.1" stroke-linecap="round" opacity="0.35"/>
+<path d="M140,64 C132,50 118,42 108,46" fill="none" stroke="#c8c2b6" stroke-width="1.1" stroke-linecap="round" opacity="0.35"/>
+<!-- 光沢 -->
+<ellipse cx="80" cy="50" rx="16" ry="5.5" fill="rgba(255,255,255,0.56)" transform="rotate(-24,80,50)"/>
+<ellipse cx="130" cy="52" rx="10" ry="3.8" fill="rgba(255,255,255,0.36)" transform="rotate(20,130,52)"/>
+<ellipse cx="103" cy="36" rx="7" ry="2.5" fill="rgba(255,255,255,0.28)"/>
+
+<!-- ══ 閉じた目 (笑い) ══ -->
+<!-- 左目 -->
+<path d="M66,94 C76,85 92,84 102,92" fill="none" stroke="#443636" stroke-width="4.2" stroke-linecap="round"/>
+<line x1="66" y1="94" x2="60" y2="88" stroke="#443636" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="71" y1="90" x2="66" y2="83" stroke="#443636" stroke-width="2" stroke-linecap="round"/>
+<line x1="102" y1="92" x2="108" y2="86" stroke="#443636" stroke-width="2.4" stroke-linecap="round"/>
+<!-- 右目 -->
+<path d="M108,92 C118,84 134,85 144,94" fill="none" stroke="#443636" stroke-width="4.2" stroke-linecap="round"/>
+<line x1="108" y1="92" x2="102" y2="86" stroke="#443636" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="139" y1="90" x2="144" y2="83" stroke="#443636" stroke-width="2" stroke-linecap="round"/>
+<line x1="144" y1="94" x2="150" y2="88" stroke="#443636" stroke-width="2.4" stroke-linecap="round"/>
+
+<!-- 眉毛 -->
+<path d="M60,78 C70,68 86,67 96,74" fill="none" stroke="#887060" stroke-width="3.2" stroke-linecap="round" opacity="0.68"/>
+<path d="M114,74 C124,67 140,68 150,78" fill="none" stroke="#887060" stroke-width="3.2" stroke-linecap="round" opacity="0.68"/>
+
+<!-- 鼻 -->
+<path d="M100,110 Q105,115 110,110" fill="none" stroke="#c0a090" stroke-width="1.4" stroke-linecap="round" opacity="0.37"/>
+
+<!-- ══ 大きく開いた口 ══ -->
+<path d="M76,122 Q105,154 134,122" fill="#c85878" stroke="#b04868" stroke-width="2" stroke-linecap="round"/>
+<path d="M76,122 Q105,154 134,122 Q105,148 76,122Z" fill="#a03858" opacity="0.53"/>
+<!-- 歯 -->
+<path d="M80,124 Q105,152 130,124 Q105,138 80,124Z" fill="white" opacity="0.94"/>
+<!-- 舌 -->
+<ellipse cx="105" cy="140" rx="10" ry="6.5" fill="#f09090" opacity="0.40"/>
+
+<!-- チーク -->
+<ellipse cx="58" cy="106" rx="20" ry="11" fill="#ffb3cc" opacity="0.22"/>
+<ellipse cx="152" cy="106" rx="20" ry="11" fill="#ffb3cc" opacity="0.22"/>
+
+<!-- ══ 水色キラキラ ══ -->
+<circle cx="22" cy="62" r="4" fill="#a8c8e8" opacity="0.58"/>
+<circle cx="14" cy="92" r="2.6" fill="#c0d8f0" opacity="0.44"/>
+<path d="M195,22 L197,30 L205,30 L199,35 L201,43 L195,38 L189,43 L191,35 L185,30 L193,30Z" fill="#c8e0f8" opacity="0.62"/>
+<circle cx="204" cy="58" r="3.2" fill="#a8c8e8" opacity="0.54"/>
+<circle cx="200" cy="80" r="2" fill="#c0d8f0" opacity="0.40"/>
+<circle cx="20" cy="142" r="2.5" fill="#b0d0f0" opacity="0.43"/>
+
+</g>
+</svg>`;
+}
+
+const CHARS = {
+  A: () => charSVG('#d8b4fe','#7c3aed','#a855f7','#ede9fe', ACC.crown),    // パープル — 統率
+  B: () => charSVG('#fda4af','#e11d48','#f472b6','#fce7f3', ACC.hearts),   // ローズ  — 調和
+  C: () => charSVG('#7dd3fc','#0369a1','#38bdf8','#e0f2fe', ACC.wand),     // スカイ  — 探求
+  D: () => charSVG('#c4b5fd','#5b21b6','#818cf8','#eef2ff', ACC.book),     // ラベンダー — 慎重
+  W: welcomeCharSVG,  // カジュアルアニメ風 — ウェルカム
+};
+
+/* ════════════════════════════════════════════════════
+   十二支 SVGアイコン (可愛いアニメ風・60×60)
+   ════════════════════════════════════════════════════ */
+const ZD_NAMES = ['子・ねずみ','丑・うし','寅・とら','卯・うさぎ','辰・たつ','巳・へび','午・うま','未・ひつじ','申・さる','酉・とり','戌・いぬ','亥・いのしし'];
+const ZD = [
+/* 0: ねずみ */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="19" cy="17" rx="10" ry="12" fill="#c0bcb6"/><ellipse cx="41" cy="17" rx="10" ry="12" fill="#c0bcb6"/>
+<ellipse cx="19" cy="18" rx="7" ry="9" fill="#f0aabb"/><ellipse cx="41" cy="18" rx="7" ry="9" fill="#f0aabb"/>
+<ellipse cx="30" cy="36" rx="23" ry="20" fill="#cac6c0"/>
+<circle cx="22" cy="33" r="7.5" fill="white"/><circle cx="38" cy="33" r="7.5" fill="white"/>
+<circle cx="23" cy="34" r="5.5" fill="#281e20"/><circle cx="39" cy="34" r="5.5" fill="#281e20"/>
+<circle cx="25" cy="32" r="2.2" fill="white"/><circle cx="41" cy="32" r="2.2" fill="white"/>
+<ellipse cx="30" cy="42" rx="5" ry="3.5" fill="#f0aabc"/>
+<path d="M26 43 Q30 47 34 43" fill="none" stroke="#d08898" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="19" y1="41" x2="7" y2="38" stroke="#989090" stroke-width="1.3" stroke-linecap="round"/>
+<line x1="19" y1="43" x2="7" y2="44" stroke="#989090" stroke-width="1.3" stroke-linecap="round"/>
+<line x1="41" y1="41" x2="53" y2="38" stroke="#989090" stroke-width="1.3" stroke-linecap="round"/>
+<line x1="41" y1="43" x2="53" y2="44" stroke="#989090" stroke-width="1.3" stroke-linecap="round"/>
+</svg>`,
+/* 1: うし */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<path d="M14 24 C6 12 4 4 10 3 C18 2 20 16 24 20" fill="#c8a878"/>
+<path d="M46 24 C54 12 56 4 50 3 C42 2 40 16 36 20" fill="#c8a878"/>
+<ellipse cx="30" cy="36" rx="23" ry="20" fill="#c8a878"/>
+<circle cx="22" cy="33" r="7.5" fill="white"/><circle cx="38" cy="33" r="7.5" fill="white"/>
+<circle cx="23" cy="34" r="5.5" fill="#281808"/><circle cx="39" cy="34" r="5.5" fill="#281808"/>
+<circle cx="25" cy="32" r="2.2" fill="white"/><circle cx="41" cy="32" r="2.2" fill="white"/>
+<ellipse cx="30" cy="44" rx="8" ry="5" fill="#dbbf98"/>
+<circle cx="27" cy="45" r="2" fill="#b89870"/><circle cx="33" cy="45" r="2" fill="#b89870"/>
+<path d="M26 48 Q30 52 34 48" fill="none" stroke="#c0a080" stroke-width="1.5" stroke-linecap="round"/>
+</svg>`,
+/* 2: とら */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="15" cy="20" rx="9" ry="10" fill="#e8982a"/><ellipse cx="45" cy="20" rx="9" ry="10" fill="#e8982a"/>
+<ellipse cx="30" cy="36" rx="23" ry="21" fill="#e8982a"/>
+<path d="M22 27 C24 21 36 21 38 27" fill="#d4702a"/>
+<path d="M18 20 L16 12" stroke="#c06010" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M22 18 L22 10" stroke="#c06010" stroke-width="2" stroke-linecap="round"/>
+<path d="M26 32 L22 24" stroke="#c06010" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M34 32 L38 24" stroke="#c06010" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M28 22 L28 14" stroke="#c06010" stroke-width="2" stroke-linecap="round"/>
+<circle cx="22" cy="34" r="7.5" fill="white"/><circle cx="38" cy="34" r="7.5" fill="white"/>
+<circle cx="23" cy="35" r="5.5" fill="#281008"/><circle cx="39" cy="35" r="5.5" fill="#281008"/>
+<circle cx="25" cy="33" r="2.2" fill="white"/><circle cx="41" cy="33" r="2.2" fill="white"/>
+<ellipse cx="30" cy="43" rx="5" ry="3.5" fill="#f8c090"/>
+<path d="M26 44 Q30 48 34 44" fill="none" stroke="#d08060" stroke-width="1.5" stroke-linecap="round"/>
+</svg>`,
+/* 3: うさぎ */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="19" cy="11" rx="7" ry="14" fill="#f0ece8"/><ellipse cx="41" cy="11" rx="7" ry="14" fill="#f0ece8"/>
+<ellipse cx="19" cy="12" rx="4.5" ry="11" fill="#f8b8cc"/><ellipse cx="41" cy="12" rx="4.5" ry="11" fill="#f8b8cc"/>
+<ellipse cx="30" cy="36" rx="22" ry="20" fill="#f0ece8"/>
+<circle cx="22" cy="33" r="7.5" fill="white"/><circle cx="38" cy="33" r="7.5" fill="white"/>
+<circle cx="22" cy="33" r="5.5" fill="#e07090"/><circle cx="38" cy="33" r="5.5" fill="#e07090"/>
+<circle cx="24" cy="31" r="2.2" fill="white"/><circle cx="40" cy="31" r="2.2" fill="white"/>
+<ellipse cx="30" cy="42" rx="4.5" ry="3" fill="#f8b8cc"/>
+<path d="M26 43 Q30 47 34 43" fill="none" stroke="#e090a8" stroke-width="1.5" stroke-linecap="round"/>
+</svg>`,
+/* 4: たつ */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<path d="M18 20 C14 10 16 4 20 5 C24 6 22 16 22 20" fill="#58b898"/>
+<path d="M42 20 C46 10 44 4 40 5 C36 6 38 16 38 20" fill="#58b898"/>
+<ellipse cx="30" cy="35" rx="23" ry="20" fill="#68c8a8"/>
+<path d="M12 30 C6 27 5 34 9 36 C14 38 17 33 12 30Z" fill="#78d8b8"/>
+<path d="M48 30 C54 27 55 34 51 36 C46 38 43 33 48 30Z" fill="#78d8b8"/>
+<circle cx="22" cy="32" r="7.5" fill="white"/><circle cx="38" cy="32" r="7.5" fill="white"/>
+<circle cx="23" cy="33" r="5.5" fill="#184838"/><circle cx="39" cy="33" r="5.5" fill="#184838"/>
+<circle cx="25" cy="31" r="2.2" fill="white"/><circle cx="41" cy="31" r="2.2" fill="white"/>
+<ellipse cx="30" cy="43" rx="6" ry="3.5" fill="#78d8b0"/>
+<circle cx="27" cy="44" r="1.8" fill="#58b898"/><circle cx="33" cy="44" r="1.8" fill="#58b898"/>
+<path d="M26 47 Q30 51 34 47" fill="none" stroke="#48a888" stroke-width="1.5" stroke-linecap="round"/>
+</svg>`,
+/* 5: へび */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<path d="M30 52 C10 52 6 44 10 38 C14 32 24 30 30 34 C36 38 40 36 42 30 C44 24 40 18 36 18" fill="none" stroke="#7aba50" stroke-width="12" stroke-linecap="round"/>
+<ellipse cx="30" cy="18" rx="13" ry="14" fill="#90ca60"/>
+<circle cx="24" cy="16" r="6" fill="white"/><circle cx="36" cy="16" r="6" fill="white"/>
+<circle cx="25" cy="17" r="4.5" fill="#203818"/><circle cx="37" cy="17" r="4.5" fill="#203818"/>
+<circle cx="27" cy="15" r="2" fill="white"/><circle cx="39" cy="15" r="2" fill="white"/>
+<ellipse cx="30" cy="26" rx="5" ry="3" fill="#b0e080"/>
+<path d="M27 27 L24 32 M27 27 L30 33" stroke="#c84040" stroke-width="1.8" stroke-linecap="round"/>
+</svg>`,
+/* 6: うま */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<path d="M20 14 C18 4 14 1 18 1 C24 1 25 10 26 14" fill="#8b6040"/>
+<path d="M26 10 C24 3 23 1 27 1 C31 1 31 7 30 11" fill="#7a5030"/>
+<path d="M30 10 C30 3 32 1 36 2 C39 2 38 8 36 12" fill="#8b6040"/>
+<ellipse cx="30" cy="35" rx="22" ry="21" fill="#a07050"/>
+<ellipse cx="44" cy="38" rx="8" ry="5.5" fill="#c09070"/>
+<circle cx="22" cy="32" r="7.5" fill="white"/><circle cx="38" cy="32" r="7.5" fill="white"/>
+<circle cx="23" cy="33" r="5.5" fill="#201008"/><circle cx="39" cy="33" r="5.5" fill="#201008"/>
+<circle cx="25" cy="31" r="2.2" fill="white"/><circle cx="41" cy="31" r="2.2" fill="white"/>
+<ellipse cx="37" cy="43" rx="7" ry="4.5" fill="#b88060"/>
+<circle cx="34" cy="44" r="2" fill="#907050"/><circle cx="38" cy="44" r="2" fill="#907050"/>
+</svg>`,
+/* 7: ひつじ */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="13" cy="22" rx="10" ry="10" fill="#e8e4de"/>
+<ellipse cx="47" cy="22" rx="10" ry="10" fill="#e8e4de"/>
+<ellipse cx="30" cy="18" rx="18" ry="15" fill="#e8e4de"/>
+<ellipse cx="11" cy="32" rx="9" ry="9" fill="#e8e4de"/>
+<ellipse cx="49" cy="32" rx="9" ry="9" fill="#e8e4de"/>
+<ellipse cx="30" cy="40" rx="22" ry="17" fill="#f0ece6"/>
+<circle cx="22" cy="38" r="7" fill="white"/><circle cx="38" cy="38" r="7" fill="white"/>
+<circle cx="23" cy="39" r="5" fill="#201820"/><circle cx="39" cy="39" r="5" fill="#201820"/>
+<circle cx="25" cy="37" r="2" fill="white"/><circle cx="41" cy="37" r="2" fill="white"/>
+<ellipse cx="30" cy="48" rx="5" ry="3.5" fill="#f0c8b0"/>
+<path d="M26 49 Q30 53 34 49" fill="none" stroke="#d0a090" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M22 27 C20 20 25 18 29 20" fill="none" stroke="#d4cec8" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M38 27 C40 20 35 18 31 20" fill="none" stroke="#d4cec8" stroke-width="2.5" stroke-linecap="round"/>
+</svg>`,
+/* 8: さる */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="13" cy="26" rx="10" ry="12" fill="#b87848"/>
+<ellipse cx="47" cy="26" rx="10" ry="12" fill="#b87848"/>
+<ellipse cx="30" cy="35" rx="22" ry="21" fill="#c08858"/>
+<ellipse cx="13" cy="27" rx="7" ry="8" fill="#d89868"/>
+<ellipse cx="47" cy="27" rx="7" ry="8" fill="#d89868"/>
+<ellipse cx="30" cy="43" rx="14" ry="9" fill="#e0a870"/>
+<circle cx="22" cy="31" r="7.5" fill="white"/><circle cx="38" cy="31" r="7.5" fill="white"/>
+<circle cx="23" cy="32" r="5.5" fill="#201008"/><circle cx="39" cy="32" r="5.5" fill="#201008"/>
+<circle cx="25" cy="30" r="2.2" fill="white"/><circle cx="41" cy="30" r="2.2" fill="white"/>
+<ellipse cx="30" cy="43" rx="8" ry="5" fill="#e8b880"/>
+<circle cx="27" cy="44" r="2" fill="#c09878"/><circle cx="33" cy="44" r="2" fill="#c09878"/>
+<path d="M25 48 Q30 52 35 48" fill="none" stroke="#b08060" stroke-width="1.5" stroke-linecap="round"/>
+</svg>`,
+/* 9: とり */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<path d="M21 16 C19 8 23 4 27 6 C31 8 29 14 27 16" fill="#e03030"/>
+<path d="M27 14 C27 7 31 3 35 5 C39 7 37 14 35 16" fill="#d02020"/>
+<ellipse cx="30" cy="35" rx="22" ry="21" fill="#e8a020"/>
+<circle cx="22" cy="31" r="7.5" fill="white"/><circle cx="38" cy="31" r="7.5" fill="white"/>
+<circle cx="23" cy="32" r="5.5" fill="#200808"/><circle cx="39" cy="32" r="5.5" fill="#200808"/>
+<circle cx="25" cy="30" r="2.2" fill="white"/><circle cx="41" cy="30" r="2.2" fill="white"/>
+<path d="M20 42 C16 41 14 47 20 47 C23 47 23 43 20 42Z" fill="#e03030"/>
+<ellipse cx="30" cy="43" rx="5.5" ry="3.5" fill="#f8b030"/>
+<circle cx="27" cy="44" r="1.8" fill="#d09020"/><circle cx="33" cy="44" r="1.8" fill="#d09020"/>
+</svg>`,
+/* 10: いぬ */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="11" cy="33" rx="9" ry="13" fill="#b88860" transform="rotate(-12 11 33)"/>
+<ellipse cx="49" cy="33" rx="9" ry="13" fill="#b88860" transform="rotate(12 49 33)"/>
+<ellipse cx="30" cy="35" rx="22" ry="21" fill="#c89870"/>
+<ellipse cx="30" cy="45" rx="14" ry="8" fill="#e0b890"/>
+<circle cx="22" cy="31" r="7.5" fill="white"/><circle cx="38" cy="31" r="7.5" fill="white"/>
+<circle cx="23" cy="32" r="5.5" fill="#201008"/><circle cx="39" cy="32" r="5.5" fill="#201008"/>
+<circle cx="25" cy="30" r="2.2" fill="white"/><circle cx="41" cy="30" r="2.2" fill="white"/>
+<ellipse cx="30" cy="45" rx="7" ry="5" fill="#e0b890"/>
+<circle cx="27" cy="46" r="2" fill="#b89878"/><circle cx="33" cy="46" r="2" fill="#b89878"/>
+<path d="M25 50 Q30 54 35 50" fill="none" stroke="#b08060" stroke-width="1.5" stroke-linecap="round"/>
+</svg>`,
+/* 11: いのしし */`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="13" cy="24" rx="9" ry="9" fill="#a07860"/>
+<ellipse cx="47" cy="24" rx="9" ry="9" fill="#a07860"/>
+<ellipse cx="30" cy="36" rx="23" ry="21" fill="#b08870"/>
+<ellipse cx="30" cy="45" rx="16" ry="10" fill="#d0a888"/>
+<circle cx="22" cy="32" r="7.5" fill="white"/><circle cx="38" cy="32" r="7.5" fill="white"/>
+<circle cx="23" cy="33" r="5.5" fill="#201008"/><circle cx="39" cy="33" r="5.5" fill="#201008"/>
+<circle cx="25" cy="31" r="2.2" fill="white"/><circle cx="41" cy="31" r="2.2" fill="white"/>
+<ellipse cx="30" cy="46" rx="9" ry="6" fill="#d0a888"/>
+<circle cx="26" cy="46" r="2.5" fill="#b09070"/><circle cx="34" cy="46" r="2.5" fill="#b09070"/>
+<path d="M19 51 C15 50 13 47 16 45 C19 43 22 46 20 51Z" fill="#e8d0a0"/>
+<path d="M41 51 C45 50 47 47 44 45 C41 43 38 46 40 51Z" fill="#e8d0a0"/>
+</svg>`,
+];
+
+/* 十二支アイコンHTML生成 */
+function zdIcon(n) {
+  const i = ((n % 12) + 12) % 12;
+  return `<div class="rz-icon">${ZD[i]}<span class="rz-name">${ZD_NAMES[i]}</span></div>`;
+}
+
+/* 結果画面の十二支を配置 (5タブ×2〜3体=計12体) */
+function placeResultZodiacs() {
+  // tab-0 性格: 0,1,2 / tab-1 恋愛: 3,4 / tab-2 仕事: 5,6 / tab-3 相性: 7,8 / tab-4 運勢: 9,10,11
+  const dist = [[0,1,2],[3,4],[5,6],[7,8],[9,10,11]];
+  dist.forEach((idxArr, tab) => {
+    const el = document.getElementById('rz-'+tab);
+    if(el) el.innerHTML = idxArr.map(i => zdIcon(i)).join('');
+  });
+}
+
+/* ════════════════════════════════════════════════════
+   QUESTIONS (32 total: 5×6=30 + 2 control)
+   rev:true = Bが「左軸(E/S/T/J/主導/挑戦)」を示す逆説問
+   w: weight (default 1)
+   ════════════════════════════════════════════════════ */
+const Q = [
+  // ── E/I ──
+  {ax:0,t:'知らない人が多い場所でも、自分から声をかけて会話を楽しめる。',
+   a:'積極的に声をかけ、すぐに打ち解けられる',b:'慣れてくれば自分から話しかけられる',
+   c:'あまり得意ではないが、必要なら話す',d:'基本的に相手から話しかけてもらう方が楽',aL:true},
+  {ax:0,t:'週末を最も充実させるとしたら？',
+   a:'友人・知人と賑やかに外出する',b:'少人数の仲良しと過ごす',
+   c:'一人でのんびり趣味に没頭する',d:'家でゆっくり一人の時間を楽しむ',aL:true},
+  {ax:0,t:'アイデアや考えは、誰かと話しているうちに深まる。',
+   a:'とてもそう思う。話すほどにアイデアが広がる',b:'どちらかといえば、そう感じることが多い',
+   c:'どちらかといえば、一人で考える方が深まる',d:'完全に一人の思考の中で深まる',aL:true},
+  {ax:0,t:'グループの中での自分は？',
+   a:'積極的に発言し、場を盛り上げる役割が多い',b:'必要に応じて意見を出し、バランスをとる',
+   c:'どちらかといえば聞き役になることが多い',d:'ほとんどの場合、静かに話を聞いている',aL:true},
+  {ax:0,t:'社交的なイベントのあと、自分はどう感じる？',
+   a:'もっと続けたいくらい活力が湧く',b:'楽しかった。少し疲れたが満足',
+   c:'楽しかったけれど、かなり消耗した',d:'ぐったり。一人の時間が欲しくなる',aL:true},
+
+  // ── S/N ──
+  {ax:1,t:'物事を理解するとき、より重視するのは？',
+   a:'具体的な事実・データ・実例',b:'どちらかといえば現実的な根拠を重視する',
+   c:'どちらかといえば意味やパターンを重視する',d:'全体像・可能性・意味・広がり',aL:true},
+  {ax:1,t:'未来の計画について、あなたは？',
+   a:'現実的で実行可能なステップを重視する',b:'どちらかといえば実際にできることから考える',
+   c:'どちらかといえばビジョンや夢から考え始める',d:'まず大きな夢やビジョンから考え始める',aL:true},
+  {ax:1,t:'新しい情報に触れたとき、まず気になるのは？',
+   a:'細かい詳細や正確さ',b:'どちらかといえば細部の正確さが気になる',
+   c:'どちらかといえば意味や可能性が気になる',d:'その情報の持つ意味・可能性・広がり',aL:true},
+  {ax:1,t:'好む作業スタイルは？',
+   a:'明確な手順がある段階的な作業',b:'ある程度の手順がある中で進める作業',
+   c:'大まかな方向性だけ決まった自由な作業',d:'自由に試行錯誤できる創意工夫あふれる作業',aL:true},
+  {ax:1,t:'直感についての見方は？',
+   a:'根拠や実績なしに動くのは避けるべきだ',b:'基本は根拠ベースだが、感覚も参考にする',
+   c:'理由はないが「感じ」で動くことがよくある',d:'根拠より直感を信じて動くことが多い',aL:true},
+
+  // ── T/F ──
+  {ax:2,t:'重要な決断をするとき、最も重視するのは？',
+   a:'論理的な分析と客観的な基準',b:'どちらかといえば論理を優先する',
+   c:'どちらかといえば関わる人の気持ちを重視する',d:'関わる人の気持ちや関係性への配慮',aL:true},
+  {ax:2,t:'友人が悩みを打ち明けてきたとき、まずしたいことは？',
+   a:'具体的な解決策を一緒に考える',b:'問題を整理しながら、解決のヒントを探す',
+   c:'まず話を聞いて、共感を示す',d:'気持ちをしっかり受け止め、寄り添う',aL:true},
+  {ax:2,t:'他者にフィードバックを伝えるとき？',
+   a:'多少厳しくても、率直に正直な意見を言う',b:'必要なことは伝えるが、伝え方は工夫する',
+   c:'相手の気持ちを考えながら、やんわり伝える',d:'相手の感情を最優先に、言葉を細心に選ぶ',aL:true},
+  {ax:2,t:'意見の対立が起きたとき？',
+   a:'正しいことが大事で、感情は切り離して考える',b:'論理を重視しつつも、相手の感情も考慮する',
+   c:'関係を壊さないことを優先して折り合いをつける',d:'相手の感情と関係維持を最優先に考える',aL:true},
+  {ax:2,t:'映画や物語を評価するとき、より響くのは？',
+   a:'論理的な整合性や構成の巧みさ',b:'構成の面白さや、メッセージの明快さ',
+   c:'感情的に共鳴できる場面や共感できるキャラクター',d:'登場人物への感情的な共鳴と深い感動',aL:true},
+
+  // ── J/P ──
+  {ax:3,t:'予定について、あなたは？',
+   a:'事前に計画を立て、スケジュールどおりに動く',b:'ある程度計画を立て、少し余裕を持って動く',
+   c:'大まかな予定だけ決め、流れに合わせて動く',d:'その場の状況に合わせて、柔軟に動く',aL:true},
+  {ax:3,t:'課題や仕事の取り組み方は？',
+   a:'計画的に進め、余裕を持って仕上げる',b:'できるだけ早めに取り組み、余裕を作る',
+   c:'締め切りが近づいてから、集中してやる',d:'締め切り直前にエンジンがかかり、まとめてやる',aL:true},
+  {ax:3,t:'旅行の計画スタイルは？',
+   a:'行程を細かく決めておきたい',b:'主なスポットは決め、細かいことは当日判断',
+   c:'大まかに決めて、現地で決める方が楽しい',d:'ほとんど決めずに、その場の気分で動く',aL:true},
+  {ax:3,t:'何かを「決める」ことに対して？',
+   a:'早めに決めてすっきりしたい',b:'ある程度情報が集まったら決める',
+   c:'できるだけ選択肢を残しておきたい',d:'ギリギリまで決めずにいたい',aL:true},
+  {ax:3,t:'作業中に新しいアイデアが浮かんだら？',
+   a:'今の作業を終えてから、後でメモする',b:'今の作業を終えたらすぐに試す',
+   c:'今の作業は一旦置いて、試してから戻る',d:'思い立ったらすぐ切り替えて試してみる',aL:true},
+
+  // ── Axis 5: Initiative/Support (Action Style) ──
+  {ax:4,t:'新しいプロジェクトが始まるとき、あなたは？',
+   a:'率先して方向性を決め、リードする',b:'自分の意見を積極的に出しつつ、全体を見る',
+   c:'状況を確認しながら、求められれば意見を出す',d:'状況を見ながらサポートに回りたい',aL:true},
+  {ax:4,t:'グループで意見が割れたとき？',
+   a:'自分の判断で決めて前に進む',b:'自分の意見を伝えた上で、みんなで決める',
+   c:'みんなの意見をまず聞いてから、自分の意見を言う',d:'みんなの合意を最優先に、自分は合わせる',aL:true},
+  {ax:4,t:'未知の課題に直面したとき？',
+   a:'自分でまず試してみる',b:'少し情報を集めてから、自分で動く',
+   c:'詳しい人のアドバイスを聞いてから動く',d:'専門家に相談して、一緒に考えてもらう',aL:true},
+  {ax:4,t:'普段の仕事や作業では？',
+   a:'自分が中心となって進めることが多い',b:'自分でも動くが、チームと協力して進める',
+   c:'誰かをサポートしながら進めることが多い',d:'誰かの補佐・サポートとして動くことが多い',aL:true},
+  {ax:4,t:'目標に対して？',
+   a:'自ら設定し、人を引っ張っていく',b:'自分で目標を持ちつつ、チームと共有する',
+   c:'与えられた目標に自分なりの工夫を加えて達成する',d:'与えられた目標を誠実に達成する',aL:true},
+
+  // ── Axis 6: Creative/Careful (Cognitive Style) ──
+  {ax:5,t:'リスクについて、あなたは？',
+   a:'可能性があれば積極的に挑戦する',b:'ある程度見通しがあれば挑戦する',
+   c:'リスクをよく検討した上で挑戦する',d:'十分に準備が整ってから動く',aL:true},
+  {ax:5,t:'新しいアイデアに対して？',
+   a:'まず試してみたくなる',b:'大体良さそうなら、すぐ動く',
+   c:'良さそうだが、問題点も先に考える',d:'問題点を先に考え、慎重に評価する',aL:true},
+  {ax:5,t:'失敗についての考え方は？',
+   a:'成長のための経験として積極的に受け入れられる',b:'失敗も経験、でも繰り返さないよう学ぶ',
+   c:'できるだけ失敗しないよう準備するが、ある程度は覚悟する',d:'できる限り失敗しないよう、十分に準備する',aL:true},
+  {ax:5,t:'仕事や作業の進め方は？',
+   a:'柔軟に変えながら、よりよい方法を探す',b:'基本は柔軟に進めつつ、要所は決めておく',
+   c:'決まった手順を基本としながら、必要なら変える',d:'決まった手順を守り、確実に進める',aL:true},
+  {ax:5,t:'日常で大切にしているのは？',
+   a:'新鮮さや刺激・変化',b:'変化も楽しみつつ、ある程度の安定も大切',
+   c:'安定しつつ、少し新しいことも取り入れたい',d:'安心感や安定・継続性',aL:true},
+
+  // ── コントロール質問（バイアス検出・逆説問）──
+  // rev:true → idx=0(A)→右軸, idx=3(D)→左軸 に反転
+  {ax:0,t:'一人で過ごす時間が続くと、不思議とエネルギーが湧いてくる気がする。',
+   a:'とてもそう感じる（一人の時間が一番落ち着く）',b:'どちらかといえばそう感じることが多い',
+   c:'どちらかといえば誰かといる方がエネルギーを得られる',d:'やはり誰かといる方がエネルギーを得られる',
+   aL:false,rev:true,ctrl:true},
+  {ax:4,t:'チームでの作業中、気づいたら「自分が仕切っていた」という経験がよくある。',
+   a:'むしろ控えめにしていることがほとんど',b:'どちらかといえば控えめにしていることが多い',
+   c:'どちらかといえばそういう場面がある',d:'よくある（気づいたら仕切っていることが多い）',
+   aL:false,rev:true,ctrl:true},
+];
+
+const AXES = [
+  {left:'E',right:'I',lN:'外向型',rN:'内向型',lbl:'エネルギー指向'},
+  {left:'S',right:'N',lN:'感覚型',rN:'直感型',lbl:'情報処理スタイル'},
+  {left:'T',right:'F',lN:'思考型',rN:'感情型',lbl:'意思決定スタイル'},
+  {left:'J',right:'P',lN:'判断型',rN:'知覚型',lbl:'ライフスタイル'},
+  {left:'主導型',right:'支援型',lN:'主導型',rN:'支援型',lbl:'行動スタイル'},
+  {left:'挑戦型',right:'慎重型',lN:'挑戦型',rN:'慎重型',lbl:'思考傾向'},
+];
+
+/* ════════════════════════════════════════════════════
+   TYPE DATA
+   ════════════════════════════════════════════════════ */
+const BASE = {
+  INTJ:{name:'戦略家',
+    desc:'明確なビジョンと深い洞察力を持つ戦略家。複雑な問題を長期的視点で捉え、独自の体系を構築していきます。高い基準を自他に課し、妥協なく理想へ近づこうとする意志の人です。',
+    love:'恋愛では相手の知性と深さを重視します。感情表現は少なめでも、愛する人への献身は非常に深く、長期的なパートナーシップを重んじます。表面的な関係には興味が持てず、魂でつながれる相手を探しています。',
+    work:'長期的な戦略と独自のビジョンで成果を出します。効率と品質にこだわり、単独で深く集中するときに本領を発揮。組織の将来を見据えた改革や、複雑な問題の根本解決が得意分野です。',
+    rel:'知的なつながりを最も大切にします。深く考え、自分の価値観を尊重してくれる人との関係が長続きします。表面的な社交よりも、少数の信頼できる人との濃い絆を好みます。'},
+  INTP:{name:'論理学者',
+    desc:'論理と分析の世界に生きる思索家。理論や仕組みの解明に純粋な喜びを見出し、どんな問題も知的好奇心で解剖していきます。型にはまらない独創的な発想が最大の特徴です。',
+    love:'恋愛にも知的好奇心を持って向き合います。相手との深い対話を大切にし、互いの自由と空間を尊重する関係を理想とします。感情表現は不器用でも、信頼した相手への愛情は純粋で深いものです。',
+    work:'複雑な問題を理論的に解析し、独創的な解決策を生み出します。専門性を深めることに喜びを感じ、知識の探求に没頭できる環境で最高のパフォーマンスを発揮します。',
+    rel:'対等に議論でき、知的な刺激を与えてくれる相手とうまくいきます。干渉しすぎず、個人の空間を尊重してくれる人間関係を好みます。'},
+  ENTJ:{name:'指揮官',
+    desc:'生まれながらのリーダー。明快な判断力と強い意志で組織を牽引し、目標達成に向けて周囲を動かします。非効率に耐えられず、常に改善と成長を追求し続けます。',
+    love:'情熱的でストレートな愛し方。パートナーの成長も積極的に支え、共に高い目標を目指す関係を理想とします。対等な強さを持つ相手に最も惹かれます。',
+    work:'明確な目標設定と強い実行力でチームを牽引。結果を最重視し、効率的なシステムと組織を構築します。大きなビジョンを掲げ、それを実現するために戦略的に動きます。',
+    rel:'有能で意欲的な人を評価し、高め合える関係を好みます。自分のリーダーシップを尊重しつつ、自分の考えにも正直に意見を言える相手が理想のパートナーです。'},
+  ENTP:{name:'討論者',
+    desc:'常識に挑戦することを楽しむ革新者。知的討論に活き活きとし、既成の枠を超えたアイデアと可能性の世界を飛び回ります。矛盾を見つけ、新しい発想で突破することが得意です。',
+    love:'刺激的で予測不能な恋人。共通の議論や冒険を楽しみ、対等でフラットな関係を好みます。型にはまった恋愛より、自由で互いを刺激し合える関係を大切にします。',
+    work:'既存の枠を破る発想力と議論力を武器にします。革新的なアイデアを次々と生み出し、複数のプロジェクトを同時進行させながら可能性を広げていきます。',
+    rel:'知的な刺激と挑戦を共有できる相手と最も輝きます。退屈な関係は長続きせず、常に新しい何かを一緒に探求し続けられる仲間を必要としています。'},
+  INFJ:{name:'提唱者',
+    desc:'深い共感力と未来への洞察を持つ理想主義者。静かながら強い信念で、人々の成長と社会の変革を支えようとします。意味と使命感を何より大切にする稀有な存在です。',
+    love:'深く真摯な恋愛を望みます。相手の内面をよく見て、魂レベルのつながりを大切にします。本物だと確信できた相手には全力で向き合い、深い絆を育てます。',
+    work:'意味と目的を持った仕事に没頭します。洞察力と共感力で組織の文化や方向性に静かながら大きな影響を与えます。人の成長を支える役割や、ビジョンを描く仕事が得意です。',
+    rel:'表面的な付き合いよりも、深く理解し合える少数の人との関係を大切にします。自分の複雑な内面を理解し受け入れてくれる、稀有な理解者との関係に最も安らぎを感じます。'},
+  INFP:{name:'仲介者',
+    desc:'内なる価値観と豊かな感受性を大切にする詩人。世界に意味と美しさを見出そうとし、深い共感力で人の心に寄り添います。理想を現実の中で形にしようと静かに努力します。',
+    love:'ロマンティックで理想主義的な恋愛をします。本物の愛を信じ、心から打ち解けられる相手を慎重に探します。愛する人のためなら深く献身できる、情熱的な愛情を持っています。',
+    work:'価値観と一致する仕事に情熱を注ぎます。創造的で表現力豊かな分野、または人の感情や物語に関わる仕事で本来の力を発揮します。意味を感じられない仕事は長続きしません。',
+    rel:'自分のユニークな視点と感受性を大切にしてくれる相手を必要としています。批判せず、ありのままを受け入れてくれる人との関係が長続きします。'},
+  ENFJ:{name:'主人公',
+    desc:'人々の可能性を信じ、つながりを築くカリスマ。温かみと情熱で周囲を鼓舞し、他者の成長を自らの喜びとします。調和と理想の実現に向けて人を動かすことが得意です。',
+    love:'愛情表現が豊かで献身的な恋人。パートナーの幸せを自分の幸せとして感じ、関係を深め育てることに全力を尽くします。愛する人をより良い自分へと自然に成長させます。',
+    work:'チームの士気と発展に貢献します。メンバーの長所を引き出し、協力的で活気ある環境を作るのが得意。人と人をつなぎ、組織の目標と個人の成長を両立させます。',
+    rel:'多くの人と暖かい関係を築けますが、最も深い絆は真剣に向き合ってくれる相手との間に生まれます。周囲への奉仕が強みである分、自分も大切にしてくれる相手を必要としています。'},
+  ENFP:{name:'広報運動家',
+    desc:'可能性と人間のつながりに溢れた世界を生きる自由な魂。創造性と熱意で周囲を魅了し、人生のあらゆる瞬間に意味と喜びを見出します。',
+    love:'情熱的で自発的な恋人。愛情が溢れ、相手を喜ばせることに喜びを感じます。自由と新鮮さを大切にし、恋愛でも互いが成長し続けられる関係を理想とします。',
+    work:'アイデアと熱意でプロジェクトを動かします。人を巻き込む力と創造性が強みで、新しいことを始めるのが得意。ただしルーティンより変化とインスピレーションが必要です。',
+    rel:'誰とでも自然に打ち解けられますが、本当の自分を見せられるのは深く信頼した人のみ。自分の感受性と多様な関心を理解してくれる相手との関係が最も豊かになります。'},
+  ISTJ:{name:'管理者',
+    desc:'信頼と責任を体現する実務家。秩序と正確さを重んじ、約束を必ず守る誠実な存在。伝統と既存の仕組みを大切にしながら、着実に義務を果たします。',
+    love:'誠実で安定した関係を築きます。言葉より行動で愛情を示し、長期的で確かなパートナーシップを何より大切にします。信頼できる存在であることが最大の愛情表現です。',
+    work:'確実な手順と強い責任感で仕事を仕上げます。信頼性が非常に高く、組織の柱として機能します。決められたことを完璧にやり遂げる粘り強さが最大の武器です。',
+    rel:'約束を守り、長期的な関係を大切にする誠実な友人・パートナーです。変化や不確実性より安定を好むため、同じように安定を求める相手との関係が長続きします。'},
+  ISFJ:{name:'擁護者',
+    desc:'他者のために献身的に働く守護者。細やかな気配りと強い責任感で周囲を支え、安心できる環境をつくります。目立たなくとも、その誠実さで深い信頼を得ます。',
+    love:'献身的で思いやり深い恋人。相手の細かいニーズに自然に気づき、安心感と安らぎを与えます。言葉より行動や日常の気遣いで愛情を表現します。',
+    work:'細やかな気配りと献身で職場を支えます。縁の下の力持ちとして確実に成果を積み上げ、チームの円滑な運営に欠かせない存在になります。',
+    rel:'周囲を自然にサポートし、困ったときに頼れる存在です。自分の貢献を当たり前と思わず、感謝と尊重を示してくれる相手との関係が最も幸せに満ちています。'},
+  ESTJ:{name:'幹部',
+    desc:'組織と規律を重んじる実行者。明確なルールと秩序のもとで目標を着実に達成し、周囲に安定と方向性をもたらします。伝統を守りながら現実的な成果を追求します。',
+    love:'頼り甲斐のある安定した恋人。責任感が強く、関係にも秩序と確実性をもたらします。愛する人を守り支えることを誠実に実践します。',
+    work:'組織管理と実行力が強み。ルールと秩序のもと、効率的に目標を達成します。明確な責任分担と計画を重んじ、チームを着実に成果へ導きます。',
+    rel:'信頼性と一貫性を重んじます。同様に義務感や責任感を持つ人との関係が長続きし、互いへの約束を守り合える安定した関係を理想とします。'},
+  ESFJ:{name:'領事',
+    desc:'社会的なつながりと調和を大切にする協力者。温かさと細やかな配慮で周囲を結びつけ、みんなが幸せでいられる環境を懸命につくります。',
+    love:'温かく気配りのできる恋人。パートナーを中心に愛を育て、関係の調和を何より大切にします。日常の細かいケアや気遣いで愛情を表現します。',
+    work:'チームの調和と協力を促進します。コミュニケーション能力と細やかな気配りで職場の潤滑油となり、みんなが働きやすい環境を自然につくります。',
+    rel:'広いコミュニティと温かい関係を築きます。感謝の気持ちを大切にし、互いに気にかけ合える温かな関係を好みます。'},
+  ISTP:{name:'巨匠',
+    desc:'実践的な問題解決の名手。冷静な分析力と卓越した器用さで、どんな状況も効率的に乗り越えます。余計な言葉より行動で語り、自由と自律を大切にします。',
+    love:'独立心が強く自由な恋人。深く関わるには時間がかかりますが、信頼した相手には誠実で忠実です。言葉より一緒に何かをすることで愛情を表現します。',
+    work:'実践的な問題解決が得意。冷静な判断と高い技術力で、現場の問題を即座に解決します。理論より実践を好み、手を動かすことで最高の成果を出します。',
+    rel:'干渉されることを嫌い、互いの自由と空間を尊重できる関係が理想。言葉より行動で示す誠実さを理解し、一緒に何かを作る・体験する関係に最も喜びを感じます。'},
+  ISFP:{name:'冒険家',
+    desc:'現在の瞬間の美しさを感じる芸術家。穏やかで柔軟な感性が独自の表現を生み出し、人生を自分らしい色で描いていきます。強い内なる美意識を持ちます。',
+    love:'繊細で表現豊かな恋人。言葉よりも行動やギフト、共有体験で愛情を伝えます。現在の瞬間を大切にし、相手と共に特別な思い出を紡いでいきます。',
+    work:'美的センスと細部への注意が光ります。感性を活かしたクリエイティブな仕事や、人を直接サポートする役割で本来の輝きを放ちます。',
+    rel:'ありのままの自分を受け入れてくれる、判断しない相手との関係に最も安らぎます。穏やかで感受性が豊かな分、批判や強引さには傷つきやすいです。'},
+  ESTP:{name:'起業家',
+    desc:'即興力と行動力に優れた現実主義者。リスクをチャンスに変え、状況を素早く読んでダイナミックに動きます。机上の議論より実践の現場を愛します。',
+    love:'刺激と興奮を求める恋人。積極的なアプローチで関係を盛り上げ、一緒にいて飽きない楽しい時間を作ります。変化と冒険を共に楽しめる相手が理想です。',
+    work:'状況判断と行動力で突破口を開きます。変化の速い環境やセールス、交渉の場で特に力を発揮し、現実の問題を即座に解決する才能があります。',
+    rel:'エネルギッシュで社交的。刺激的な体験を共有できる相手と仲良くなります。長期的な関係では自分の自由を尊重しながら、成長を共に楽しめる相手が理想です。'},
+  ESFP:{name:'エンターテイナー',
+    desc:'生きる喜びを全身で表現する存在。明るさと自然な人たらし気質で場を輝かせ、周囲に笑顔と活力をもたらします。今この瞬間を精一杯楽しむことが信条です。',
+    love:'情熱的で楽しさを分かち合う恋人。愛情表現が豊かで、相手を笑顔にするのが得意。生き生きとした毎日を一緒に過ごせる、明るいパートナーシップが理想です。',
+    work:'人を元気にするエネルギーが強み。チームの雰囲気を明るくし、顧客対応や接客・表現活動で特に活躍します。楽しみながら取り組める仕事に最大のパワーが出ます。',
+    rel:'誰とでも自然に打ち解けられる明るさが魅力。相手の良いところを見つけて褒めるのが上手で、自然と周囲から愛されます。'},
+};
+
+const SUB = {
+  A:{name:'統率型',pfx:'統率の',
+    desc:'自信を持って判断し、周囲を方向づける強さがあります。ストレスにも動じず、大きな目標に向かって力強く前進する姿がリーダーとしての魅力を放ちます。',
+    love:'恋愛でも積極的に関係をリードし、情熱的に愛情を伝えます。相手を引っ張っていく積極性と、頼れる安心感の両方を持ち合わせています。',
+    work:'リーダーとして組織を牽引します。明確なビジョンと決断力で成果を上げ、チームをまとめる力があります。',
+    rel:'リーダーシップを尊重してくれる相手、もしくは同じ方向を向いて共に挑戦できる相手と最高の関係を築けます。'},
+  B:{name:'調和型',pfx:'調和の',
+    desc:'柔軟性と責任感を兼ね備えたバランスの達人。他者との協力を大切にしながら秩序を守り、着実に前進します。場の空気を読みながら、最善の方向へ導く力があります。',
+    love:'安定した関係を何より大切にし、パートナーへの細やかな気配りが光ります。信頼と安心を積み重ねながら、深い絆を育てていきます。',
+    work:'チームの調整役として活躍します。バランス感覚と協調性で職場を支え、全員が力を発揮できる環境をつくります。',
+    rel:'安定と調和を共有できる、信頼関係を丁寧に育て合える相手と深いつながりを築けます。'},
+  C:{name:'探求型',pfx:'探求の',
+    desc:'知的好奇心と創造性が際立つ革新者。既存の枠にとらわれず、新しいアプローチを模索し続けます。常識への挑戦と独自の視点が、周囲に新鮮な風をもたらします。',
+    love:'恋愛にも新鮮さと刺激を求め、ユニークで創造的な愛情表現で相手を魅了します。一緒に未知の体験を探求できる相手との関係が豊かになります。',
+    work:'創造力を活かした新規提案や改善が得意。独自の視点が評価され、新しい分野を切り開くプロジェクトで特に輝きます。',
+    rel:'好奇心と刺激を共有できる、自由な発想を認め合える相手とうまくいきます。一緒に成長し続けられる関係に最も充実感を覚えます。'},
+  D:{name:'慎重型',pfx:'慎重な',
+    desc:'深い思慮と丁寧さが強みの完璧主義者。リスクを慎重に検討し、確実性を大切にします。ミスを最小化しながら高品質な成果を積み上げる、信頼性の高い存在です。',
+    love:'じっくりと信頼関係を築き、深くて安定した絆を大切にします。慎重に選んだ相手へは全力で向き合い、長期的に誠実な関係を育てます。',
+    work:'細部への注意と確実性が強み。ミスの少ない丁寧な仕事で信頼を積み重ね、品質にこだわる分野や専門性が問われる仕事で力を発揮します。',
+    rel:'丁寧さと誠実さを理解してくれる、互いをきちんと尊重できる相手と長続きする関係になります。'},
+};
+
+/* ════════════════════════════════════════════════════
+   COMPATIBILITY MATRIX (16-type)
+   best:最高相性  good:良好  care:要注意
+   ════════════════════════════════════════════════════ */
+const COMPAT = {
+  INTJ:{best:['ENFP','ENTP'],good:['INFJ','ENTJ','INTP'],care:['ESFP','ESFJ'],note:'知的な刺激と深い理解を共有できる相手とベストマッチ。感情優先タイプとは価値観のズレが生じやすい。'},
+  INTP:{best:['ENTJ','ENFJ'],good:['INTJ','ENTP','INFJ'],care:['ESFJ','ESTJ'],note:'論理を共に楽しめる相手が最高。組織や規律を重んじるタイプとは衝突しやすい。'},
+  ENTJ:{best:['INTP','INFP'],good:['INTJ','ENTP','ENFJ'],care:['ISFP','ISFJ'],note:'対等に議論し補い合える相手に惹かれる。感情や調和を優先する相手には圧が強すぎることも。'},
+  ENTP:{best:['INFJ','INTJ'],good:['ENTJ','ENFP','INTP'],care:['ISFJ','ESTJ'],note:'深みと洞察を持つ相手との化学反応が最高。ルールや慣習を重んじるタイプとは長期的に摩擦が生まれやすい。'},
+  INFJ:{best:['ENTP','ENFP'],good:['INFP','INTJ','ENFJ'],care:['ESTP','ESTJ'],note:'ビジョンと感受性を分かち合える相手に最も安らぐ。現実主義・行動最優先タイプとは疲れやすい。'},
+  INFP:{best:['ENFJ','ENTJ'],good:['INFJ','ENFP','INTP'],care:['ESTJ','ESTP'],note:'成長を共に目指せる相手と深い絆が生まれる。管理・効率優先タイプとは価値観の差が大きい。'},
+  ENFJ:{best:['INFP','INTP'],good:['INFJ','ENFP','ENTJ'],care:['ISTP','ISTJ'],note:'自分が成長させられる相手に情熱が燃える。独立を好みあまり関わりを求めないタイプとは欲求不満になりがち。'},
+  ENFP:{best:['INFJ','INTJ'],good:['ENFJ','ENTP','INFP'],care:['ISTJ','ISFJ'],note:'奥深さと洞察を持つ相手との組み合わせが最高。慣例と安定を最優先するタイプとは自由度で衝突しやすい。'},
+  ISTJ:{best:['ESFP','ESTP'],good:['ISFJ','ESTJ','ISTP'],care:['ENFP','INFP'],note:'お互いの強みが補い合う相性。理想や変化を追い求めるタイプとは生活スタイルで摩擦が起きやすい。'},
+  ISFJ:{best:['ESFP','ESTP'],good:['ISTJ','ESFJ','ISFP'],care:['ENTP','ENFP'],note:'安定と温かさを共有できる相手が最高。新奇性と議論を好むタイプとは心地よさの基準がかみ合いにくい。'},
+  ESTJ:{best:['ISFP','ISTP'],good:['ISTJ','ESFJ','ESTP'],care:['INFP','INFJ'],note:'互いの異なる強みで補い合える相性。内面や感情を重んじる相手には態度が硬く映ることも。'},
+  ESFJ:{best:['ISFP','ISTP'],good:['ISFJ','ESTJ','ESFP'],care:['INTP','INTJ'],note:'思いやりを互いに分かち合える相手とベスト。論理・分析を優先しすぎるタイプとは温度差を感じやすい。'},
+  ISTP:{best:['ESFJ','ESTJ'],good:['ISTJ','ISFP','ESTP'],care:['ENFJ','INFJ'],note:'実践の場で互いに尊重できる相性が最高。感情や繋がりを強く求めるタイプとはペースが合いにくい。'},
+  ISFP:{best:['ENFJ','ENTJ'],good:['ESFJ','ISTP','ESFP'],care:['ESTJ','ENTJ'],note:'自分を大切にし成長させてくれる相手に惹かれる。管理や批判が強いタイプとは傷つきやすい。'},
+  ESTP:{best:['ISFJ','ISTJ'],good:['ISTP','ESFP','ESTJ'],care:['INFJ','INTJ'],note:'安定と行動力が合わさる組み合わせがベスト。深い内省や長期ビジョンを重んじるタイプとは即興力でかみ合いにくい。'},
+  ESFP:{best:['ISFJ','ISTJ'],good:['ESFJ','ISTP','ESTP'],care:['INTJ','INFJ'],note:'誠実さと楽しさを分かち合える相手が最高。戦略的で感情表現の少ないタイプとは温度差を感じやすい。'},
+};
+
+/* ════════════════════════════════════════════════════
+   CELEBRITY MATCHES (per 16-type)
+   ════════════════════════════════════════════════════ */
+const CELEB = {
+  INTJ:[{n:'新垣結衣',r:'女優・モデル'},{n:'坂本龍一',r:'音楽家・芸術家'},{n:'マーク・ザッカーバーグ',r:'Meta創業者'}],
+  INTP:[{n:'宇多田ヒカル',r:'シンガーソングライター'},{n:'草薙剛',r:'俳優'},{n:'アルベルト・アインシュタイン',r:'理論物理学者'}],
+  ENTJ:[{n:'安室奈美恵',r:'歌手・パフォーマー'},{n:'スティーブ・ジョブズ',r:'Apple共同創業者'},{n:'上戸彩',r:'女優'}],
+  ENTP:[{n:'渡辺直美',r:'タレント・コメディアン'},{n:'松本人志',r:'お笑い芸人'},{n:'トム・ハンクス',r:'俳優'}],
+  INFJ:[{n:'米津玄師',r:'シンガーソングライター'},{n:'テイラー・スウィフト',r:'シンガーソングライター'},{n:'マーティン・ルーサー・キング',r:'公民権運動家'}],
+  INFP:[{n:'菅田将暉',r:'俳優・シンガー'},{n:'フレディ・マーキュリー',r:'ロックミュージシャン'},{n:'オードリー・ヘップバーン',r:'女優・活動家'}],
+  ENFJ:[{n:'篠原涼子',r:'女優'},{n:'オプラ・ウィンフリー',r:'TVホスト・起業家'},{n:'バラク・オバマ',r:'第44代米大統領'}],
+  ENFP:[{n:'ローラ',r:'タレント・モデル'},{n:'ロビン・ウィリアムズ',r:'俳優・コメディアン'},{n:'石原さとみ',r:'女優'}],
+  ISTJ:[{n:'羽生結弦',r:'フィギュアスケーター'},{n:'ナタリー・ポートマン',r:'女優・映画プロデューサー'},{n:'高橋一生',r:'俳優'}],
+  ISFJ:[{n:'深田恭子',r:'女優'},{n:'ケイト・ミドルトン',r:'ウェールズ皇太子妃'},{n:'アン王女',r:'英国王室'}],
+  ESTJ:[{n:'黒柳徹子',r:'タレント・ユニセフ親善大使'},{n:'ミシェル・オバマ',r:'元米ファーストレディ'},{n:'山田孝之',r:'俳優'}],
+  ESFJ:[{n:'浜崎あゆみ',r:'歌手・アーティスト'},{n:'ジェニファー・ガーナー',r:'女優・活動家'},{n:'広末涼子',r:'女優'}],
+  ISTP:[{n:'長澤まさみ',r:'女優'},{n:'クリント・イーストウッド',r:'俳優・映画監督'},{n:'松田優作',r:'俳優'}],
+  ISFP:[{n:'本田翼',r:'女優・ゲーマー'},{n:'マリリン・モンロー',r:'女優・歌手'},{n:'レディー・ガガ',r:'シンガー・アーティスト'}],
+  ESTP:[{n:'二宮和也',r:'俳優・タレント'},{n:'マドンナ',r:'歌手・エンターテイナー'},{n:'篠田麻里子',r:'タレント・女優'}],
+  ESFP:[{n:'中島みゆき',r:'シンガーソングライター'},{n:'ビヨンセ',r:'シンガー・パフォーマー'},{n:'小松菜奈',r:'女優・モデル'}],
+};
+
+/* ════════════════════════════════════════════════════
+   FASHION & COLOR (per 16-type)
+   ════════════════════════════════════════════════════ */
+const FASHION = {
+  INTJ:{txt:'モノトーンとミニマリストが基本。品質にこだわったシンプルなシルエット。装飾は最小限に、素材の良さで語るスタイルが映えます。ポイントカラーは深みのある単色が◎',colors:['#1a1a2e','#16213e','#a8a8b3','#e8e8e8']},
+  INTP:{txt:'カジュアルとインテリジェントの融合。機能的でありながらさりげないこだわりが光るコーデ。グラフィックTシャツやユニークな柄で個性を主張しつつも全体は落ち着いた印象に。',colors:['#2d3561','#a8c0ff','#5c6bc0','#f5f5f5']},
+  ENTJ:{txt:'シャープなテーラードラインが基本。パワースーツや構築的なシルエットで存在感を演出。モノトーン×差し色の組み合わせが得意スタイル。アクセサリーは質感で勝負。',colors:['#0d0d0d','#2c2c54','#c0392b','#f8f8f8']},
+  ENTP:{txt:'予測不能なミックスコーデが持ち味。異素材の組み合わせや大胆な柄使いを恐れない。あえてトレンドの先を行く先進的なスタイリングが話題に。個性的な小物使いが決め手。',colors:['#e74c3c','#f39c12','#1abc9c','#2c3e50']},
+  INFJ:{txt:'ボヘミアンとエレガントの融合。深みのある色彩と流れるようなシルエット。自然素材やヴィンテージ感のある服に惹かれます。どこかミステリアスな雰囲気を醸すコーデが◎',colors:['#4a235a','#7d3c98','#a569bd','#d2b4de']},
+  INFP:{txt:'ロマンティック×ナチュラルが基本。パステルカラー・レース・花柄など繊細なディテールに惹かれます。ヴィンテージショップや古着との相性が抜群。優しい色でいつも柔らかい雰囲気に。',colors:['#fce4ec','#f48fb1','#ce93d8','#e1bee7']},
+  ENFJ:{txt:'クラシック×フェミニン。上品でありながら温かみのあるコーデが得意。ネイビー・バーガンディなど落ち着いた色に鮮やかなスカーフ一枚で華を添えるスタイルが映える。',colors:['#1b3a5c','#800020','#f0e6d3','#d4a017']},
+  ENFP:{txt:'カラフルで遊び心満点のスタイル。大胆な柄・ビビッドカラー・個性的なアクセサリーで自分を表現。ミックスしてもまとまるのがENFPの才能。笑顔が映える明るい色を積極的に取り入れて。',colors:['#ff6b6b','#feca57','#48dbfb','#ff9ff3']},
+  ISTJ:{txt:'クリーンで機能的なベーシックスタイル。シンプルで時を超えるアイテムを長く愛用します。ネイビー・グレー・白を軸にした清潔感のあるコーデが信頼感を演出。サイズ感のきれいさが命。',colors:['#1a237e','#546e7a','#eceff1','#b0bec5']},
+  ISFJ:{txt:'ソフトで優しいナチュラルスタイル。パステルカラー・花柄・柔らかい素材が自然と似合います。主張しすぎないさりげないレースや刺繍のディテールに人柄が出ます。',colors:['#fce4ec','#e1bee7','#dcedc8','#fff9c4']},
+  ESTJ:{txt:'クリスプでプロフェッショナルな印象のスタイル。整ったラインとシンプルな色使いで信頼感を演出。オフでもきちんと感は欠かさない。上質なベーシックアイテムへの投資が◎',colors:['#1c2833','#2980b9','#bdc3c7','#fdfefe']},
+  ESFJ:{txt:'フェミニンさとトレンドを両立するスタイル。周囲から好感を持たれる上品でコーディネートしやすいアイテムを好みます。季節の流行を取り入れつつも品の良さを忘れないのがESFJらしさ。',colors:['#f8bbd0','#ef9a9a','#a5d6a7','#81d4fa']},
+  ISTP:{txt:'スポーティ×クールなアウトドア風が基本。機能性とスタイリッシュさを両立したアイテムが好み。シンプルなモノトーンにワンポイントの遊びを加えるバランス感覚が絶妙。',colors:['#212121','#424242','#78909c','#546e7a']},
+  ISFP:{txt:'アーティスティックで自分だけの世界観を持つスタイル。ユニークな色使いや素材感を直感で組み合わせます。ヴィンテージやハンドメイドのアイテムとの相性が◎。美しい色には敏感。',colors:['#ff8a65','#ffb74d','#4db6ac','#ba68c8']},
+  ESTP:{txt:'ダイナミックで存在感のあるストリート寄りのスタイル。トレンドを素早くキャッチして自分らしくアレンジ。大ぶりのアクセサリーやロゴアイテムで個性を打ち出すのが得意。',colors:['#e74c3c','#2c3e50','#f39c12','#ecf0f1']},
+  ESFP:{txt:'グラマラスでカラフルなエンタメスタイル全開！目立つ色・大胆な柄・華やかなアクセサリーを恐れずに楽しみます。ファッションをとことんエンジョイするのがESFPの真骨頂。',colors:['#ff1744','#ff9100','#ffea00','#00b0ff']},
+};
+
+/* ════════════════════════════════════════════════════
+   DAILY FORTUNE (7パターン × 3カテゴリ)
+   ════════════════════════════════════════════════════ */
+const FORTUNE_MSG = {
+  love:[
+    {stars:'★★★★★',msg:'今日は恋愛運最高潮！自分の気持ちをそのまま伝えると、予想以上の反応が返ってきます。積極的に動いた人ほど良い展開に。',lucky:'ピンク系アイテム',action:'好きな人にメッセージを送る'},
+    {stars:'★★★★☆',msg:'相手の小さなしぐさに愛情のサインが隠れています。観察力を発揮する日。マメな連絡が関係を深めます。',lucky:'カフェでの待ち合わせ',action:'共通の話題でトーク'},
+    {stars:'★★★★☆',msg:'言葉より行動で示す日。さりげないサポートや心遣いが相手の心に深く刻まれます。',lucky:'手作りのもの',action:'一緒に何かを作る'},
+    {stars:'★★★☆☆',msg:'少し立ち止まって、相手の気持ちに耳を傾けてみましょう。焦らず、自分のペースを保つことが吉。',lucky:'静かな場所',action:'気持ちを整理する時間を作る'},
+    {stars:'★★★☆☆',msg:'新しい出会いの予感。いつもと違うルートや場所に足を向けると思わぬ縁が広がりそう。',lucky:'偶然の再会',action:'昔の友人に連絡してみる'},
+    {stars:'★★☆☆☆',msg:'少し感情的になりやすい日。大事な話し合いは翌日以降に持ち越すのが賢明。自分を大切にする時間を優先して。',lucky:'お気に入りの音楽',action:'好きな曲でリフレッシュ'},
+    {stars:'★★★★★',msg:'あなたの魅力が際立つ特別な日。自信を持って行動すれば、周囲から自然と注目が集まります。',lucky:'お気に入りの香り',action:'いつもより丁寧に身だしなみを整える'},
+  ],
+  work:[
+    {stars:'★★★★★',msg:'アイデアが次々と湧き出る絶好調な日。直感を信じて動くと大きな成果につながります。新しいプロジェクトのスタートに最適。',lucky:'朝のブレインストーミング',action:'アイデアをメモする'},
+    {stars:'★★★★☆',msg:'コツコツと積み上げた努力が認められる局面。細部への注意が評価につながる日。丁寧な仕事ぶりが光ります。',lucky:'整理整頓',action:'デスクやファイルを整える'},
+    {stars:'★★★★☆',msg:'チームワークで大きな成果が期待できます。協力を惜しまず、周囲との連携を大切にする日。',lucky:'ランチミーティング',action:'同僚に感謝の言葉を伝える'},
+    {stars:'★★★☆☆',msg:'今日は情報収集に徹する日。大きな決断は情報が揃ってから。焦らず着実に準備を重ねましょう。',lucky:'リサーチ',action:'必要な情報を一つ調べてみる'},
+    {stars:'★★★☆☆',msg:'集中力が求められる作業向きの日。スマホの通知をオフにして、一つのことに集中すると効率が上がります。',lucky:'耳栓orノイキャン',action:'集中タイムを設ける'},
+    {stars:'★★☆☆☆',msg:'今日はエネルギー充電の日。無理をせず、優先度の低い仕事は後回しにして。質を保つことを優先して。',lucky:'緑茶・ハーブティー',action:'5分間の瞑想や深呼吸'},
+    {stars:'★★★★★',msg:'交渉や提案が成功しやすい日。自信を持って意見を発信すると、周囲が動いてくれます。大きな一手を打つなら今日。',lucky:'新しい文房具',action:'重要なメールや資料を仕上げる'},
+  ],
+  overall:[
+    {stars:'★★★★★',msg:'自分の強みがフルに発揮できる最高の一日。直感と行動力を信じて進もう。思い切った一歩が人生を動かします。',lucky:'ゴールドカラー',action:'一つ、ずっと後回しにしてきたことに着手'},
+    {stars:'★★★★☆',msg:'人との繋がりが広がる日。積極的にコミュニケーションを取ると新しいチャンスが生まれます。',lucky:'ラベンダー',action:'まだ連絡していなかった人にメッセージ'},
+    {stars:'★★★★☆',msg:'直感が冴える日。ふと浮かんだアイデアやひらめきを大切に。創造的なことに取り組むと充実感大。',lucky:'ブルー系カラー',action:'スケッチや日記に思いをつづる'},
+    {stars:'★★★☆☆',msg:'立ち止まって内省する日。自分に正直になることで次の方向性が見えてきます。',lucky:'白いもの',action:'今の気持ちを紙に書き出す'},
+    {stars:'★★★☆☆',msg:'小さな喜びを大切にする日。いつもの景色の中に美しさを見つけると心が豊かになります。',lucky:'季節の花',action:'美しいと感じるものを一つ見つける'},
+    {stars:'★★☆☆☆',msg:'少し休息が必要なサイン。自分を労わる時間を意識的に作りましょう。明日の自分への投資の日。',lucky:'温かい飲み物',action:'好きなことに30分だけ没頭する'},
+    {stars:'★★★★★',msg:'変化と成長の波に乗る日。新しいことに挑戦することで、隠れた才能が開花する予感。',lucky:'レッド系',action:'一つ、初めてのことにチャレンジ'},
+  ],
+};
+
+function getDailyFortune(mbti) {
+  const today = new Date();
+  const seed = today.getFullYear()*10000 + (today.getMonth()+1)*100 + today.getDate();
+  const typeIdx = mbti.split('').reduce((s,c)=>s+c.charCodeAt(0),0);
+  const love    = FORTUNE_MSG.love[   (seed + typeIdx)    % 7];
+  const work    = FORTUNE_MSG.work[   (seed + typeIdx + 3) % 7];
+  const overall = FORTUNE_MSG.overall[(seed + typeIdx + 1) % 7];
+  return {love, work, overall};
+}
+
+/* ════════════════════════════════════════════════════
+   STAR BACKGROUND
+   ════════════════════════════════════════════════════ */
+(function(){
+  const cv = document.getElementById('bg');
+  const cx = cv.getContext('2d');
+  let stars=[], W, H, t=0;
+
+  function resize(){
+    W = cv.width  = window.innerWidth;
+    H = cv.height = window.innerHeight;
+    stars=[];
+    const n = Math.floor(W*H/3500);
+    const colors = ['210,230,255','255,180,220','255,220,160'];
+    for(let i=0;i<n;i++) stars.push({
+      x:Math.random()*W, y:Math.random()*H,
+      r:Math.random()*1.4+0.15,
+      a:Math.random()*0.5+0.05,
+      spd:Math.random()*0.004+0.001,
+      off:Math.random()*Math.PI*2,
+      c:colors[Math.floor(Math.random()*colors.length)]
+    });
+  }
+
+  function draw(){
+    cx.clearRect(0,0,W,H);
+    t+=0.012;
+    for(const s of stars){
+      const a=s.a*(0.4+0.6*Math.sin(t*s.spd*80+s.off));
+      cx.beginPath();
+      cx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      cx.fillStyle=`rgba(${s.c},${a})`;
+      cx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+
+  resize(); draw();
+  window.addEventListener('resize',resize);
+})();
+
+/* ════════════════════════════════════════════════════
+   QUIZ LOGIC
+   ════════════════════════════════════════════════════ */
+let cur=0, answers=[], locked=false;
+let resultCache=null;
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  // 問題画面以外ではマスコットを非表示
+  const mascot = document.getElementById('q-mascot');
+  if(mascot) mascot.classList.toggle('show', id==='question');
+}
+
+function startQuiz(){
+  cur=0; answers=[]; locked=false; resultCache=null;
+  document.getElementById('char-loading').innerHTML = CHARS.W();
+  showScreen('question');
+  renderQ();
+}
+
+function renderQ(){
+  const q=Q[cur];
+  const ax=AXES[q.ax];
+  const pct=(cur/Q.length)*100;
+
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('p-axis').textContent=ax.lbl;
+  document.getElementById('p-count').textContent=(cur+1)+' / '+Q.length;
+  document.getElementById('q-num').textContent='Question '+(cur+1);
+  document.getElementById('q-text').textContent=q.t;
+  document.getElementById('opt-a-t').textContent=q.a;
+  document.getElementById('opt-b-t').textContent=q.b;
+  document.getElementById('opt-c-t').textContent=q.c;
+  document.getElementById('opt-d-t').textContent=q.d;
+
+  ['opt-a','opt-b','opt-c','opt-d'].forEach(id=>document.getElementById(id).classList.remove('sel'));
+
+  // 各選択肢に十二支を配置 (4問ごとに12体ローテーション)
+  const zStart = (cur * 4) % 12;
+  ['oz-a','oz-b','oz-c','oz-d'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if(el) el.innerHTML = ZD[(zStart + i) % 12];
+  });
+
+  // 軸に応じたマスコットキャラクターを右下に表示
+  const axCharMap = ['A','B','C','D','A','C']; // ax 0-5 → CHARS key
+  const mascot = document.getElementById('q-mascot');
+  if(mascot){
+    const charKey = axCharMap[q.ax] || 'W';
+    mascot.innerHTML = CHARS[charKey]();
+    mascot.classList.add('show');
+  }
+
+  const card=document.getElementById('q-card');
+  const opts=document.getElementById('opts');
+  card.style.animation='none'; opts.style.animation='none';
+  void card.offsetHeight;
+  card.style.animation='fadeUp .38s ease both';
+  opts.style.animation='fadeUp .38s .1s ease both';
+  locked=false;
+}
+
+function pick(choice){
+  if(locked) return;
+  locked=true;
+  ['opt-a','opt-b','opt-c','opt-d'].forEach((id,i)=>
+    document.getElementById(id).classList.toggle('sel',i===choice));
+  answers.push({ax:Q[cur].ax, idx:choice});
+  setTimeout(()=>{
+    cur++;
+    if(cur>=Q.length) calcResult();
+    else renderQ();
+  },360);
+}
+
+function calcResult(){
+  showScreen('loading');
+
+  // 4択スコア集計（A=強く左軸, B=やや左軸, C=やや右軸, D=強く右軸）
+  // rev:true のコントロール質問はインデックスを反転してスコア化
+  const scores  = new Array(6).fill(0);
+  const maxW    = new Array(6).fill(0);
+  const leftWeights = [1.0, 0.67, 0.33, 0.0]; // A→D の左軸寄与率
+  for(let i=0;i<Q.length;i++){
+    const q = Q[i];
+    const a = answers[i];
+    if(!a) continue;
+    const w = q.w || 1;
+    maxW[q.ax] += w;
+    let widx = a.idx;
+    if(q.rev) widx = 3 - widx; // コントロール質問はA↔D反転
+    scores[q.ax] += w * leftWeights[widx];
+  }
+
+  // パーマリンク用URLハッシュはdisplayResult後に設定
+  setTimeout(()=>displayResult(scores, maxW), 2200);
+}
+
+function displayResult(scores, maxW){
+  maxW = maxW || new Array(6).fill(5);
+  const R=scores.map((s,i)=>{
+    const a=AXES[i];
+    const half=maxW[i]/2;
+    const isL=s>=half;
+    return {letter:isL?a.left:a.right,isL,pct:(s/maxW[i])*100,axis:a};
+  });
+
+  const mbti=R.slice(0,4).map(r=>r.letter).join('');
+  const isInit=R[4].isL;
+  const isCreative=R[5].isL;
+  let subKey;
+  if(isInit && isCreative) subKey='A';
+  else if(isInit && !isCreative) subKey='B';
+  else if(!isInit && isCreative) subKey='C';
+  else subKey='D';
+
+  const base=BASE[mbti];
+  const sub=SUB[subKey];
+  resultCache={mbti,subKey,base,sub,R};
+
+  // ── パーマリンク（URL ハッシュ）──
+  history.replaceState(null,'',`#${mbti}-${subKey}`);
+
+  // ── localStorage 保存 ──
+  try {
+    const saved={mbti,subKey,ts:Date.now()};
+    localStorage.setItem('mbti64_last',JSON.stringify(saved));
+  } catch(e){}
+
+  // Character
+  document.getElementById('char-result').innerHTML=CHARS[subKey]();
+  document.getElementById('char-welcome').innerHTML=CHARS.W();
+
+  // Header
+  document.getElementById('r-code').innerHTML=mbti+'<span class="r-suffix"> '+subKey+'</span>';
+  document.getElementById('r-arch').textContent=sub.pfx+base.name;
+  document.getElementById('r-subl').textContent=sub.name;
+
+  // ── 性格タブ ──
+  document.getElementById('r-desc-char').textContent=base.desc+'\n\n'+sub.desc;
+
+  // 有名人マッチング
+  const celebData = CELEB[mbti]||[];
+  const celebList = document.getElementById('r-celeb');
+  celebList.innerHTML = celebData.length
+    ? '<div style="font-size:10px;letter-spacing:.28em;color:#a855f7;font-weight:700;margin:14px 0 8px;">SAME TYPE · 同じタイプの有名人</div>'
+      + celebData.map(c=>`<div class="celeb-item"><span class="celeb-name">${c.n}</span><span style="color:#a78bfa"> — </span><span class="celeb-role">${c.r}</span></div>`).join('')
+    : '';
+
+  // ファッション提案
+  const fash = FASHION[mbti]||{txt:'',colors:[]};
+  document.getElementById('r-fashion-txt').textContent = fash.txt;
+  const colorsEl = document.getElementById('r-colors');
+  colorsEl.innerHTML = fash.colors.map(c=>`<div class="color-dot" style="background:${c}" title="${c}"></div>`).join('');
+
+  // ── 恋愛タブ ──
+  document.getElementById('r-desc-love').textContent=base.love+'\n\n'+sub.love;
+
+  // ── 仕事タブ ──
+  document.getElementById('r-desc-work').textContent=base.work+'\n\n'+sub.work;
+
+  // ── 相性タブ ──
+  document.getElementById('r-desc-rel').textContent=base.rel+'\n\n'+sub.rel;
+  const compat = COMPAT[mbti];
+  if(compat){
+    const makeChips = (types,cls,icon) =>
+      types.map(t=>`<div class="compat-chip">${icon}<span class="type-code">${t}</span></div>`).join('');
+    document.getElementById('r-compat').innerHTML=`
+      <div class="compat-section">
+        <div class="compat-group">
+          <div class="compat-label best">✨ 最高相性タイプ</div>
+          <div class="compat-chips">${makeChips(compat.best,'best','💫 ')}</div>
+        </div>
+        <div class="compat-group">
+          <div class="compat-label good">💚 相性の良いタイプ</div>
+          <div class="compat-chips">${makeChips(compat.good,'good','✓ ')}</div>
+        </div>
+        <div class="compat-group">
+          <div class="compat-label care">⚡ 要注意タイプ</div>
+          <div class="compat-chips">${makeChips(compat.care,'care','⚡ ')}</div>
+        </div>
+        <p class="compat-note">${compat.note}</p>
+      </div>`;
+  }
+
+  // ── 運勢タブ ──
+  const f = getDailyFortune(mbti);
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日`;
+  document.getElementById('r-fortune').innerHTML=`
+    <div style="font-size:11px;color:#a78bfa;margin-bottom:12px;">📅 ${dateStr} の運勢</div>
+    <div class="fortune-card">
+      <div class="fortune-title">💕 恋愛運</div>
+      <div class="fortune-stars">${f.love.stars}</div>
+      <div class="fortune-txt">${f.love.msg}</div>
+      <div class="fortune-lucky">
+        <div class="lucky-item">🍀 <strong>ラッキーアイテム</strong> ${f.love.lucky}</div>
+        <div class="lucky-item">💡 <strong>おすすめアクション</strong> ${f.love.action}</div>
+      </div>
+    </div>
+    <div class="fortune-card">
+      <div class="fortune-title">💼 仕事運</div>
+      <div class="fortune-stars">${f.work.stars}</div>
+      <div class="fortune-txt">${f.work.msg}</div>
+      <div class="fortune-lucky">
+        <div class="lucky-item">🍀 <strong>ラッキー</strong> ${f.work.lucky}</div>
+        <div class="lucky-item">💡 <strong>アクション</strong> ${f.work.action}</div>
+      </div>
+    </div>
+    <div class="fortune-card">
+      <div class="fortune-title">🌟 総合運</div>
+      <div class="fortune-stars">${f.overall.stars}</div>
+      <div class="fortune-txt">${f.overall.msg}</div>
+      <div class="fortune-lucky">
+        <div class="lucky-item">🎨 <strong>ラッキーカラー</strong> ${f.overall.lucky}</div>
+        <div class="lucky-item">✨ <strong>今日のアクション</strong> ${f.overall.action}</div>
+      </div>
+    </div>`;
+
+  // ── Axis bars ──
+  const axDiv=document.getElementById('r-axes');
+  axDiv.innerHTML='';
+  R.forEach(r=>{
+    const a=r.axis;
+    const div=document.createElement('div');
+    div.className='ax-item';
+    div.innerHTML=`
+      <div class="ax-row">
+        <span class="${r.isL?'hi':''}">${a.left}</span>
+        <span class="${!r.isL?'hi':''}">${a.right}</span>
+      </div>
+      <div class="ax-track"><div class="ax-fill" data-p="${r.pct}"></div></div>`;
+    axDiv.appendChild(div);
+  });
+
+  // Reset tabs
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',i===0));
+  document.querySelectorAll('.tab-panel').forEach((p,i)=>p.classList.toggle('on',i===0));
+
+  showScreen('result');
+  placeResultZodiacs();
+
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll('.ax-fill').forEach(el=>el.style.width=el.dataset.p+'%');
+  }));
+}
+
+function switchTab(idx){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',i===idx));
+  document.querySelectorAll('.tab-panel').forEach((p,i)=>p.classList.toggle('on',i===idx));
+}
+
+/* ── Canvas シェアカード生成 ── */
+function buildShareCanvas(mbti, subKey, archetype, subName){
+  const cv = document.createElement('canvas');
+  cv.width=800; cv.height=420;
+  const cx = cv.getContext('2d');
+
+  // 背景グラデーション
+  const g = cx.createLinearGradient(0,0,800,420);
+  g.addColorStop(0,'#1a0a35'); g.addColorStop(.5,'#4a1080'); g.addColorStop(1,'#7c3aed');
+  cx.fillStyle=g; cx.fillRect(0,0,800,420);
+
+  // 装飾円
+  cx.save(); cx.globalAlpha=.12;
+  cx.fillStyle='#f472b6';
+  cx.beginPath(); cx.arc(700,80,180,0,Math.PI*2); cx.fill();
+  cx.fillStyle='#a855f7';
+  cx.beginPath(); cx.arc(100,350,130,0,Math.PI*2); cx.fill();
+  cx.restore();
+
+  // タグライン
+  cx.fillStyle='rgba(255,255,255,.6)';
+  cx.font='13px sans-serif'; cx.textAlign='left';
+  cx.fillText('SOUL MAP · MBTI 64分類診断',40,52);
+
+  // タイプコード
+  cx.fillStyle='white';
+  cx.font='bold 96px Georgia, serif';
+  cx.fillText(mbti,40,160);
+
+  // サブタイプ
+  const gd2=cx.createLinearGradient(0,0,400,0);
+  gd2.addColorStop(0,'#fde68a'); gd2.addColorStop(1,'#f59e0b');
+  cx.fillStyle=gd2;
+  cx.font='bold 52px Georgia, serif';
+  cx.fillText('-'+subKey,40+cx.measureText(mbti).width+8,160);
+
+  // アーキタイプ名
+  cx.fillStyle='rgba(255,255,255,.92)';
+  cx.font='italic 32px Georgia, serif';
+  cx.fillText(archetype,40,210);
+
+  // サブタイプ名
+  cx.fillStyle='rgba(255,255,255,.55)';
+  cx.font='14px sans-serif';
+  cx.letterSpacing='4px';
+  cx.fillText(subName,40,244);
+
+  // 区切り線
+  cx.strokeStyle='rgba(255,255,255,.2)';
+  cx.lineWidth=1; cx.beginPath();
+  cx.moveTo(40,268); cx.lineTo(760,268); cx.stroke();
+
+  // フッター
+  cx.fillStyle='rgba(255,255,255,.45)';
+  cx.font='12px sans-serif';
+  cx.fillText('#MBTI診断  #'+mbti+'  #ソウルマップ',40,300);
+  cx.textAlign='right';
+  cx.fillText('mbti64.local',760,300);
+
+  return cv;
+}
+
+function shareResult(){
+  if(!resultCache) return;
+  const {mbti,subKey,base,sub}=resultCache;
+  const archetype = sub.pfx+base.name;
+  const text=`【MBTI 64分類診断】\n\nタイプ: ${mbti}-${subKey}\n${archetype}（${sub.name}）\n\n${base.desc.slice(0,60)}…\n\n#MBTI診断 #${mbti} #ソウルマップ`;
+
+  // Canvas シェア（画像）を試みる
+  try {
+    const cv = buildShareCanvas(mbti, subKey, archetype, sub.name);
+    cv.toBlob(blob=>{
+      const file = new File([blob],'mbti64_result.png',{type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        navigator.share({title:`MBTI ${mbti}-${subKey}`, text, files:[file]}).catch(()=>shareText(text));
+      } else if(navigator.share){
+        navigator.share({title:`MBTI ${mbti}-${subKey}`, text}).catch(()=>shareText(text));
+      } else {
+        // PNG ダウンロード + テキストコピー
+        const a=document.createElement('a');
+        a.href=cv.toDataURL('image/png');
+        a.download=`mbti64_${mbti}-${subKey}.png`;
+        a.click();
+        shareText(text);
+      }
+    },'image/png');
+  } catch(e){
+    shareText(text);
+  }
+}
+
+function shareText(text){
+  navigator.clipboard.writeText(text).then(()=>{
+    const t=document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),2500);
+  }).catch(()=>{
+    const t=document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),2500);
+  });
+}
+
+/* ── リセット ── */
+function resetQuiz(){
+  history.replaceState(null,'',location.pathname);
+  showScreen('welcome');
+  try {
+    if(localStorage.getItem('mbti64_last')){
+      document.getElementById('btn-history').style.display='inline-block';
+    }
+  } catch(e){}
+}
+
+/* ── 履歴読み込み ── */
+function loadHistory(){
+  try {
+    const saved = JSON.parse(localStorage.getItem('mbti64_last')||'null');
+    if(!saved) return;
+    const base=BASE[saved.mbti]; const sub=SUB[saved.subKey];
+    if(!base||!sub) return;
+    resultCache={mbti:saved.mbti,subKey:saved.subKey,base,sub,R:[]};
+
+    // 最低限の表示
+    document.getElementById('char-result').innerHTML=CHARS[saved.subKey]();
+    document.getElementById('r-code').innerHTML=saved.mbti+'<span class="r-suffix"> '+saved.subKey+'</span>';
+    document.getElementById('r-arch').textContent=sub.pfx+base.name;
+    document.getElementById('r-subl').textContent=sub.name;
+    document.getElementById('r-desc-char').textContent=base.desc+'\n\n'+sub.desc;
+    document.getElementById('r-desc-love').textContent=base.love+'\n\n'+sub.love;
+    document.getElementById('r-desc-work').textContent=base.work+'\n\n'+sub.work;
+    document.getElementById('r-desc-rel').textContent=base.rel+'\n\n'+sub.rel;
+
+    // 相性・運勢・有名人・ファッションも更新
+    displayResult(new Array(6).fill(0).map((_,i)=>i<4?
+      (['E','S','T','J'].indexOf(saved.mbti[i])>=0?5:0):
+      (saved.subKey==='A'||saved.subKey==='B'?5:0)), new Array(6).fill(5));
+  } catch(e){}
+}
+
+/* ── 免責モーダル ── */
+function showDisclaimer(){
+  const m=document.getElementById('modal-overlay');
+  m.style.display='flex';
+}
+function closeDisclaimer(){
+  document.getElementById('modal-overlay').style.display='none';
+}
+
+/* ── URL ハッシュから復元 ── */
+function checkUrlHash(){
+  const hash=(location.hash||'').replace('#','');
+  if(/^[A-Z]{4}-[ABCD]$/.test(hash)){
+    const [mbti,subKey]=hash.split('-');
+    if(BASE[mbti]&&SUB[subKey]){
+      displayResult(new Array(6).fill(0).map((_,i)=>i<4?
+        (['E','S','T','J'].indexOf(mbti[i])>=0?5:0):
+        (subKey==='A'||subKey==='B'?5:0)), new Array(6).fill(5));
+    }
+  }
+}
+
+/* ── 初期化 ── */
+document.getElementById('char-welcome').innerHTML=CHARS.W();
+
+// 前回の結果ボタン表示
+try {
+  if(localStorage.getItem('mbti64_last')){
+    document.getElementById('btn-history').style.display='inline-block';
+  }
+} catch(e){}
+
+// URLハッシュチェック
+checkUrlHash();
+</script>
+</body>
+</html>
