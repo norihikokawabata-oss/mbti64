@@ -236,6 +236,53 @@ body {
 .insight-link { display: block; margin-top: 5px; font-size: 11px; color: var(--accent); font-weight: 500; cursor: pointer; }
 .member-toggle-list { display: flex; flex-direction: column; gap: 4px; }
 .toggle-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sub); cursor: pointer; }
+
+/* ── Right Panel ── */
+.score-display { text-align: center; padding: 2px 0 6px; }
+.score-num {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 52px; font-weight: 400; color: var(--accent); line-height: 1;
+}
+.score-denom { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.score-label-sub { font-size: 11px; color: var(--sub); letter-spacing: .06em; text-transform: uppercase; margin-top: 5px; }
+.metric-bar { margin-bottom: 9px; }
+.metric-row { font-size: 11px; color: var(--sub); display: flex; justify-content: space-between; margin-bottom: 4px; }
+.metric-val { color: var(--text2); font-weight: 600; }
+.bar-track { background: var(--border); border-radius: 2px; height: 5px; }
+.bar-fill { height: 5px; border-radius: 2px; }
+.dist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.dist-cell {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px 8px; text-align: center;
+}
+.dist-type { font-size: 13px; font-weight: 700; }
+.dist-count { font-size: 10px; color: var(--sub); margin-top: 1px; font-weight: 600; }
+.dist-label { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+.warn-box {
+  margin-top: 7px; background: var(--yellow-bg);
+  border: 1px solid #fde68a; border-radius: 5px;
+  padding: 8px 9px; font-size: 11px; color: var(--yellow); line-height: 1.6;
+}
+.phase-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 11px; color: var(--sub); }
+.phase-name { min-width: 52px; }
+.phase-bar-wrap { flex: 1; background: var(--border); border-radius: 2px; height: 5px; }
+.phase-bar { height: 5px; border-radius: 2px; }
+.phase-val { font-size: 11px; color: var(--text2); font-weight: 600; min-width: 24px; text-align: right; }
+.phase-note { font-size: 11px; color: var(--sub); line-height: 1.6; margin-top: 4px; }
+.conflict-box {
+  background: var(--red-bg); border: 1px solid #fecaca;
+  border-radius: 6px; padding: 10px 11px;
+  font-size: 11px; color: var(--red); line-height: 1.7; margin-bottom: 6px;
+}
+.export-row { display: flex; gap: 6px; }
+.export-btn {
+  flex: 1; background: var(--card2); border: 1px solid var(--border2);
+  border-radius: 6px; padding: 7px; text-align: center;
+  font-size: 11px; color: var(--sub); cursor: pointer; font-weight: 500;
+  transition: border-color .15s, color .15s;
+}
+.export-btn:hover { border-color: var(--accent); color: var(--accent); }
+.empty-panel { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; text-align: center; padding: 20px; line-height: 1.8; }
 </style>
 </head>
 <body>
@@ -617,11 +664,145 @@ function renderRadar() {
 function renderSimulator() { const t = document.getElementById('tab2'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">シミュレーター（実装予定）</div>'; }
 function renderAdvice()    { const t = document.getElementById('tab3'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">アドバイス（実装予定）</div>'; }
 
+/* ── METRICS ── */
+function calcMetrics(memberList) {
+  if (!memberList.length) return null;
+  const n = memberList.length;
+  const count = (fn) => memberList.filter(fn).length;
+  const ratio = (fn) => count(fn) / n;
+
+  const jRatio  = ratio(m => getBaseType(m.mbtiCode)[3] === 'J');
+  const eRatio  = ratio(m => getBaseType(m.mbtiCode)[0] === 'E');
+  const tRatio  = ratio(m => getBaseType(m.mbtiCode)[2] === 'T');
+  const nRatio  = ratio(m => getBaseType(m.mbtiCode)[1] === 'N');
+  const dRatio  = ratio(m => getSubtype(m.mbtiCode) === 'D');
+  const aRatio  = ratio(m => getSubtype(m.mbtiCode) === 'A');
+  const cRatio  = ratio(m => getSubtype(m.mbtiCode) === 'C');
+
+  const stability  = Math.round(jRatio * 60 + dRatio * 40);
+  const diversity  = Math.round(100 - Math.abs(eRatio - 0.5) * 200);
+  const decBalance = Math.round(100 - Math.abs(tRatio - 0.5) * 200);
+  const creative   = Math.round(nRatio * 50 + cRatio * 50);
+
+  const subtypeCounts = {
+    A: count(m => getSubtype(m.mbtiCode) === 'A'),
+    B: count(m => getSubtype(m.mbtiCode) === 'B'),
+    C: count(m => getSubtype(m.mbtiCode) === 'C'),
+    D: count(m => getSubtype(m.mbtiCode) === 'D'),
+  };
+  const phase = {
+    launch:  Math.round((aRatio + cRatio) * 100),
+    stable:  Math.round((1 - aRatio - cRatio) * 100),
+    quality: Math.round(dRatio * 100),
+  };
+  return { stability, diversity, decBalance, creative, subtypeCounts, phase, eRatio, tRatio, jRatio };
+}
+
+/* ── RIGHT PANEL ── */
+function renderRightPanel() {
+  const panel = document.getElementById('rightPanel');
+  if (members.length < 2) {
+    panel.innerHTML = `<div class="empty-panel">メンバーを2人以上追加すると<br>チーム分析が表示されます</div>`;
+    return;
+  }
+  const teamScore = calcTeamScore(members);
+  const m = calcMetrics(members);
+  const { A, B, C, D } = m.subtypeCounts;
+
+  const warns = [];
+  if (A >= 2) warns.push(`⚠️ Aタイプが${A}人いるため「どちらが決める？」という状況が起きやすいです。担当範囲を事前に決めましょう。`);
+  if (D === 0) warns.push(`⚠️ 慎重型（D）がいません。品質確認の役割を誰かに明示的に割り当てましょう。`);
+  if (A === 0 && B === 0) warns.push(`⚠️ リーダーシップをとるタイプがいません。意思決定役を決めておきましょう。`);
+  const warnHTML = warns.map(w => `<div class="warn-box">${w}</div>`).join('');
+
+  const pairs = [];
+  for (let i = 0; i < members.length; i++) {
+    for (let j = i + 1; j < members.length; j++) {
+      const s = calcCompat(members[i].mbtiCode, members[j].mbtiCode);
+      if (s < 65) pairs.push({ m1: members[i], m2: members[j], score: s });
+    }
+  }
+  pairs.sort((a, b) => a.score - b.score);
+  const conflictHTML = pairs.slice(0, 2).map(p => {
+    const key = [getSubtype(p.m1.mbtiCode), getSubtype(p.m2.mbtiCode)].sort().join('-');
+    const tips = {
+      'A-A': '担当エリアを分け、同じ案件での意思決定権が重ならないようにしましょう。',
+      'A-D': '決断の前日までに情報を共有するルールを作ると◎',
+    };
+    const tip = tips[key] || 'コミュニケーションスタイルの違いを意識し、定期的に1on1を設けましょう。';
+    return `<div class="conflict-box"><strong>${escHtml(p.m1.name)}×${escHtml(p.m2.name)}</strong>（${p.score}点）<br>${tip}</div>`;
+  }).join('');
+
+  const phaseNote = m.phase.launch >= 60
+    ? '行動力のあるA・Cが多く、新しいことを始めるのが得意なチームです。'
+    : '安定・慎重型が多く、継続的な運用に強いチームです。';
+
+  panel.innerHTML = `
+    <div>
+      <div class="panel-title">チーム総合スコア</div>
+      <div class="score-display">
+        <div class="score-num">${teamScore}</div>
+        <div class="score-denom">/ 100点</div>
+        <div class="score-label-sub">平均相性スコア</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div>
+      <div class="panel-title">チーム特性</div>
+      ${[
+        ['心理的安定性', m.stability, '#6d28d9'],
+        ['社会的多様性', m.diversity, '#059669'],
+        ['意思決定バランス', m.decBalance, '#d97706'],
+        ['創造性ポテンシャル', m.creative, '#db2777'],
+      ].map(([label, val, color]) => `
+        <div class="metric-bar">
+          <div class="metric-row"><span>${label}</span><span class="metric-val">${val}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${val}%;background:${color}"></div></div>
+        </div>`).join('')}
+    </div>
+    <div class="divider"></div>
+    <div>
+      <div class="panel-title">サブタイプの内訳</div>
+      <div class="dist-grid">
+        <div class="dist-cell"><div class="dist-type" style="color:#6d28d9">A × ${A}</div><div class="dist-count">統率型</div><div class="dist-label">グイグイ引っ張る</div></div>
+        <div class="dist-cell"><div class="dist-type" style="color:#059669">B × ${B}</div><div class="dist-count">調和型</div><div class="dist-label">まとめ上手</div></div>
+        <div class="dist-cell"><div class="dist-type" style="color:#d97706">C × ${C}</div><div class="dist-count">探求型</div><div class="dist-label">アイデア担当</div></div>
+        <div class="dist-cell"><div class="dist-type" style="color:#64748b">D × ${D}</div><div class="dist-count">慎重型</div><div class="dist-label">確認担当</div></div>
+      </div>
+      ${warnHTML}
+    </div>
+    <div class="divider"></div>
+    <div>
+      <div class="panel-title">プロジェクトとの相性</div>
+      ${[
+        ['新規立ち上げ', m.phase.launch, '#6d28d9'],
+        ['安定運用',     m.phase.stable, '#059669'],
+        ['品質改善',     m.phase.quality,'#d97706'],
+      ].map(([label, val, color]) => `
+        <div class="phase-row">
+          <span class="phase-name">${label}</span>
+          <div class="phase-bar-wrap"><div class="phase-bar" style="width:${val}%;background:${color}"></div></div>
+          <span class="phase-val">${val >= 70 ? '高' : val >= 40 ? '中' : '低'}</span>
+        </div>`).join('')}
+      <div class="phase-note">${phaseNote}</div>
+    </div>
+    ${pairs.length ? `<div class="divider"></div><div><div class="panel-title">要注意ペア</div>${conflictHTML}</div>` : ''}
+    <div class="divider"></div>
+    <div>
+      <div class="panel-title">エクスポート</div>
+      <div class="export-row">
+        <button class="export-btn" onclick="exportPNG()">📷 PNG保存</button>
+        <button class="export-btn" onclick="exportJSON()">📄 JSON出力</button>
+      </div>
+    </div>`;
+}
+
 /* ── renderAll（暫定） ── */
 function renderAll() {
   document.getElementById('memberBadge').textContent = `${members.length} MEMBERS`;
   renderSidebar();
   renderMainArea();
+  renderRightPanel();
 }
 
 /* ── localStorage（暫定） ── */
