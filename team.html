@@ -1003,12 +1003,42 @@ function renderAll() {
   renderRightPanel();
 }
 
-/* ── localStorage（暫定） ── */
-function saveToStorage() {}
+/* ── STORAGE ── */
+const STORAGE_KEY = 'mbti64team_members';
+
+function saveToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data) || data.length === 0) return false;
+    members = data;
+    return true;
+  } catch { return false; }
+}
+
+function showResumePrompt() {
+  const banner = document.createElement('div');
+  banner.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#1e293b;color:#e2e8f0;padding:12px 20px;border-radius:8px;font-size:13px;z-index:999;display:flex;gap:12px;align-items:center;box-shadow:0 4px 20px rgba(0,0,0,.3)';
+  banner.innerHTML = `
+    <span>前回のデータが見つかりました（${members.length}人）。続きから再開しますか？</span>
+    <button onclick="resumeSession();this.parentElement.remove()" style="background:#6d28d9;color:white;border:none;border-radius:5px;padding:5px 12px;cursor:pointer;font-size:12px;font-weight:600">再開する</button>
+    <button onclick="clearAndStart();this.parentElement.remove()" style="background:#334155;color:#e2e8f0;border:none;border-radius:5px;padding:5px 12px;cursor:pointer;font-size:12px">最初から</button>`;
+  document.body.appendChild(banner);
+}
+
+function resumeSession() { renderAll(); }
+function clearAndStart() { members = []; saveToStorage(); renderAll(); }
 
 /* ── アプリ起動 ── */
 window.addEventListener('DOMContentLoaded', () => {
+  const hasData = loadFromStorage();
   renderAll();
+  if (hasData) showResumePrompt();
 });
 </script>
 </body>
