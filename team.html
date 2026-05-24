@@ -305,6 +305,33 @@ body {
 }
 .sim-result .delta-pos { color: var(--green); font-weight: 700; }
 .sim-result .delta-neg { color: var(--red); font-weight: 700; }
+
+/* ── Advice ── */
+.advice-wrap { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0; overflow: auto; }
+.advice-left { padding: 14px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.advice-right { padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; background: var(--main); }
+.advice-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px; box-shadow: var(--shadow);
+}
+.advice-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.advice-item { font-size: 12px; color: var(--sub); margin-bottom: 6px; line-height: 1.6; }
+.advice-item strong { color: var(--text2); }
+.advice-role-badge {
+  display: inline-block; font-size: 10px; font-weight: 600;
+  background: var(--accent-bg); color: var(--accent);
+  padding: 2px 8px; border-radius: 20px; margin-bottom: 8px;
+}
+.team-advice-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px; box-shadow: var(--shadow);
+}
+.team-advice-title { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 8px; }
+.team-advice-item { font-size: 12px; color: var(--sub); line-height: 1.7; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.team-advice-item:last-child { border-bottom: none; }
+.three-rules { display: flex; flex-direction: column; gap: 6px; }
+.rule-item { font-size: 12px; color: var(--sub); line-height: 1.6; padding: 8px 10px; background: var(--card2); border-radius: 5px; }
+.rule-num { font-weight: 700; color: var(--accent); margin-right: 6px; }
 </style>
 </head>
 <body>
@@ -353,6 +380,32 @@ const COMPAT = {
   ISFP:{best:['ENFJ','ENTJ'],good:['ESFJ','ISTP','ESFP'],care:['ESTJ','ENTJ'],note:'自分を大切にし成長させてくれる相手に惹かれる。管理や批判が強いタイプとは傷つきやすい。'},
   ESTP:{best:['ISFJ','ISTJ'],good:['ISTP','ESFP','ESTJ'],care:['INFJ','INTJ'],note:'安定と行動力が合わさる組み合わせがベスト。深い内省や長期ビジョンを重んじるタイプとは即興力でかみ合いにくい。'},
   ESFP:{best:['ISFJ','ISTJ'],good:['ESFJ','ISTP','ESTP'],care:['INTJ','INFJ'],note:'誠実さと楽しさを分かち合える相手が最高。戦略的で感情表現の少ないタイプとは温度差を感じやすい。'},
+};
+
+const WORK_STYLE = {
+  INTJ:{strength:'長期戦略の構築・複雑な問題の構造化',caution:'感情表現が少なく冷たく見られやすい',motivation:'自律性・成果への裁量権・知的な挑戦'},
+  INTP:{strength:'深い分析・理論の探求・問題の本質を見抜く',caution:'細かいルールや締め切りへの対応が苦手',motivation:'知的自由・正解を探す過程'},
+  ENTJ:{strength:'組織のリード・決断力・目標達成への推進力',caution:'強引に映ることがあり、感情への配慮が必要',motivation:'権限・大きな目標・明確な成果'},
+  ENTP:{strength:'創造的な問題解決・議論・新アイデアの提案',caution:'議論が目的化し実行が遅れることがある',motivation:'知的刺激・議論の機会・変化'},
+  INFJ:{strength:'深い洞察・長期ビジョン・人の本質を見る力',caution:'完璧主義で自分を追い込みやすい',motivation:'意味のある仕事・深い人間関係'},
+  INFP:{strength:'価値観に基づく行動・共感力・創造的な表現',caution:'批判に傷つきやすく、対立を避けすぎることも',motivation:'自分の価値観に沿った仕事・成長の実感'},
+  ENFJ:{strength:'人を動かす力・チームの雰囲気づくり・教育',caution:'自分を後回しにしすぎて燃え尽きやすい',motivation:'誰かの成長に貢献できる実感'},
+  ENFP:{strength:'アイデア・人を巻き込む力・可能性の探求',caution:'飽きやすく詰めが甘くなることがある',motivation:'新しい挑戦・仲間との共感・自由な環境'},
+  ISTJ:{strength:'正確性・計画の遵守・信頼性',caution:'変化への適応に時間がかかる',motivation:'明確なルールと確かな成果・責任ある役割'},
+  ISFJ:{strength:'チームへの気配り・着実な実行・記憶力',caution:'衝突を避けすぎて意見を言えないことも',motivation:'感謝される実感・調和・安定した環境'},
+  ESTJ:{strength:'組織運営・ルール整備・効率化',caution:'態度が硬く映ることがある',motivation:'明確な役割・結果・秩序ある環境'},
+  ESFJ:{strength:'チームの雰囲気づくり・サポート・協調',caution:'批判を個人攻撃と受け取りやすい',motivation:'感謝・調和・チームへの貢献'},
+  ISTP:{strength:'実践的な問題解決・冷静な判断・技術的スキル',caution:'感情表現が少なく連携が薄く見られることも',motivation:'実際に手を動かす仕事・自律性'},
+  ISFP:{strength:'細やかな観察力・美的センス・サポート',caution:'批判に傷つきやすい・自己主張が苦手',motivation:'自分らしさを活かせる環境・穏やかな関係'},
+  ESTP:{strength:'即断即決・状況への適応力・行動力',caution:'長期計画や抽象的な概念への対応が苦手',motivation:'スピード感・即効性のある成果・現場'},
+  ESFP:{strength:'場を盛り上げる力・人との連携・柔軟性',caution:'計画を立てて進めることが苦手',motivation:'楽しい雰囲気・みんなとの共同作業'},
+};
+
+const ROLE_ADVICE = {
+  A:{ role:'プロジェクトリーダー・意思決定役', tip:'方向性を決める場面で力を発揮します。決める前にDタイプに確認の時間を与えると◎' },
+  B:{ role:'ファシリテーター・橋渡し役',       tip:'異なる意見をまとめるのが得意です。会議の進行役として最適です' },
+  C:{ role:'アイデア出し・新規提案担当',        tip:'枠にとらわれないアイデアが強み。企画初期フェーズで真価を発揮します' },
+  D:{ role:'品質管理・レビュー担当',            tip:'見落としを防ぐチェック役として最適。リリース前の最終確認を任せると安心です' },
 };
 
 /* ── STATE ── */
@@ -737,8 +790,77 @@ function runSimulate() {
     各メンバーとの相性: ${pairs}`;
 }
 
-/* ── プレースホルダー（Task 8 で上書きされる） ── */
-function renderAdvice()    { const t = document.getElementById('tab3'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">アドバイス（実装予定）</div>'; }
+/* ── Task 8: 仕事アドバイスタブ ── */
+function renderAdvice() {
+  const tab = document.getElementById('tab3');
+  if (!tab) return;
+  if (members.length === 0) {
+    tab.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">メンバーを追加するとアドバイスが表示されます</div>`;
+    return;
+  }
+  const m = calcMetrics(members);
+
+  const cards = members.map(mem => {
+    const [c1, c2] = getColor(mem.colorIdx);
+    const ws = WORK_STYLE[getBaseType(mem.mbtiCode)] || {};
+    const ra = ROLE_ADVICE[getSubtype(mem.mbtiCode)] || {};
+    return `
+      <div class="advice-card">
+        <div class="advice-card-header">
+          <div class="avatar" style="background:linear-gradient(135deg,${c1},${c2})">${escHtml(mem.name).slice(0,2)}</div>
+          <div>
+            <div class="member-name">${escHtml(mem.name)}さん</div>
+            <div class="member-type">${mem.mbtiCode}</div>
+          </div>
+        </div>
+        <div class="advice-role-badge">🎯 ${ra.role || '—'}</div>
+        <div class="advice-item"><strong>💪 強み：</strong>${ws.strength || '—'}</div>
+        <div class="advice-item"><strong>⚠️ 配慮点：</strong>${ws.caution || '—'}</div>
+        <div class="advice-item"><strong>🔥 やる気の源：</strong>${ws.motivation || '—'}</div>
+        <div class="advice-item" style="color:var(--accent);font-size:11px">${ra.tip || ''}</div>
+      </div>`;
+  }).join('');
+
+  const meetingTips = [];
+  if (m.subtypeCounts.A >= 2) meetingTips.push('議題ごとに司会者を持ち回りにすると主導権の衝突を防げます');
+  if (m.subtypeCounts.D > members.length / 3) meetingTips.push('アジェンダを前日までに共有しておくと会議の質が上がります');
+  if (m.subtypeCounts.C > 1) meetingTips.push('最初の10分をブレストタイムにするとアイデアが出やすくなります');
+  if (m.eRatio < 0.4) meetingTips.push('1人ずつ順番に意見を言う場を設けると、内向きなメンバーも発言しやすくなります');
+  if (!meetingTips.length) meetingTips.push('各自が意見を言いやすい場の設計を意識しましょう');
+
+  const decisionTips = m.tRatio > 0.6
+    ? 'データや根拠をもとに議論する文化が合っています。数字で話すことを意識しましょう。'
+    : m.tRatio < 0.4
+    ? 'チームへの影響を考えた意思決定が重要です。決定前に「誰かが困っていないか」を確認しましょう。'
+    : '論理と感情のバランスが取れたチームです。どちらの視点も活かす意思決定を心がけましょう。';
+
+  tab.innerHTML = `
+    <div class="advice-wrap">
+      <div class="advice-left">
+        <div class="panel-title">個人アドバイス</div>
+        ${cards}
+      </div>
+      <div class="advice-right">
+        <div class="panel-title">チームへのアドバイス</div>
+        <div class="team-advice-card">
+          <div class="team-advice-title">📋 会議・ミーティングのコツ</div>
+          ${meetingTips.map(t => `<div class="team-advice-item">・${t}</div>`).join('')}
+        </div>
+        <div class="team-advice-card">
+          <div class="team-advice-title">⚖️ 意思決定プロセスの最適化</div>
+          <div class="team-advice-item">${decisionTips}</div>
+        </div>
+        <div class="team-advice-card">
+          <div class="team-advice-title">🤝 コンフリクト予防の3つの約束</div>
+          <div class="three-rules">
+            <div class="rule-item"><span class="rule-num">①</span>意見と人格を分ける。「その意見はおかしい」ではなく「別の見方もある」と言い換える</div>
+            <div class="rule-item"><span class="rule-num">②</span>不満は早めに小さく伝える。我慢して爆発するより「実は気になっていて…」と話す</div>
+            <div class="rule-item"><span class="rule-num">③</span>タイプを言い訳にしない。MBTIは傾向であり、行動の選択は本人にある</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
 
 /* ── METRICS ── */
 function calcMetrics(memberList) {
