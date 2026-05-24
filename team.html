@@ -36,6 +36,7 @@
   --shadow-md:  0 4px 12px rgba(0,0,0,.08);
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
 body {
   font-family: 'Inter', 'Hiragino Sans', sans-serif;
   background: var(--bg);
@@ -183,6 +184,26 @@ body {
   display: flex; align-items: center; justify-content: center;
   font-size: 10px; font-weight: 700; color: white;
 }
+
+/* ── Matrix ── */
+.compat-hint-bar {
+  background: var(--card); border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border); padding: 7px 14px;
+  display: flex; align-items: center; gap: 14px; font-size: 11px; color: var(--sub);
+}
+.hint-dot { width: 9px; height: 9px; border-radius: 50%; }
+.matrix-wrap { flex: 1; overflow: auto; background: var(--main); }
+.matrix-grid { display: grid; gap: 0; font-size: 12px; }
+.mx-cell {
+  height: 38px; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; border: 0.5px solid var(--border);
+}
+.mx-head {
+  height: 38px; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--sub); background: var(--card2);
+  border: 0.5px solid var(--border); font-weight: 600;
+}
+.mx-empty { color: var(--border2); }
 </style>
 </head>
 <body>
@@ -364,6 +385,99 @@ function calcTeamScore(memberList) {
   }
   return Math.round(total / count);
 }
+
+/* ── RENDER: MAIN AREA ── */
+function renderMainArea() {
+  const tabs = ['レーダー比較', '相性マトリクス', 'シミュレーター', 'アドバイス'];
+  const tabHTML = tabs.map((t, i) =>
+    `<div class="tab${i===currentTab?' active':''}" onclick="switchTab(${i})">${t}</div>`
+  ).join('');
+
+  document.getElementById('mainArea').innerHTML = `
+    <div class="tab-bar">${tabHTML}</div>
+    <div class="tab-content${currentTab===0?' active':''}" id="tab0"></div>
+    <div class="tab-content${currentTab===1?' active':''}" id="tab1"></div>
+    <div class="tab-content${currentTab===2?' active':''}" id="tab2"></div>
+    <div class="tab-content${currentTab===3?' active':''}" id="tab3"></div>`;
+
+  renderCurrentTab();
+}
+
+function renderCurrentTab() {
+  if (currentTab === 0) renderRadar();
+  if (currentTab === 1) renderMatrix();
+  if (currentTab === 2) renderSimulator();
+  if (currentTab === 3) renderAdvice();
+}
+
+function switchTab(idx) {
+  currentTab = idx;
+  renderMainArea();
+}
+
+function scoreToCell(score) {
+  if (score >= 90) return { bg: '#ede9fe', color: '#5b21b6' };
+  if (score >= 75) return { bg: '#dcfce7', color: '#166534' };
+  if (score >= 60) return { bg: '#fef3c7', color: '#92400e' };
+  return               { bg: '#fee2e2', color: '#991b1b' };
+}
+
+function renderMatrix() {
+  const tab = document.getElementById('tab1');
+  if (!tab) return;
+  if (members.length < 2) {
+    tab.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">メンバーを2人以上追加すると表示されます</div>`;
+    return;
+  }
+  const cellStyle = `grid-template-columns:68px repeat(${members.length},1fr)`;
+  let rows = `<div class="mx-head"></div>` +
+    members.map(m => `<div class="mx-head">${escHtml(m.name)}</div>`).join('');
+
+  members.forEach(m1 => {
+    rows += `<div class="mx-head">${escHtml(m1.name)}</div>`;
+    members.forEach(m2 => {
+      if (m1.id === m2.id) {
+        rows += `<div class="mx-cell mx-empty">—</div>`;
+      } else {
+        const s = calcCompat(m1.mbtiCode, m2.mbtiCode);
+        const { bg, color } = scoreToCell(s);
+        rows += `<div class="mx-cell" style="background:${bg};color:${color}">${s}</div>`;
+      }
+    });
+  });
+
+  tab.innerHTML = `
+    <div class="compat-hint-bar">
+      <span style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:4px">スコアの目安</span>
+      <span style="display:flex;align-items:center;gap:5px"><span class="hint-dot" style="background:#5b21b6"></span>90〜　最高の組み合わせ</span>
+      <span style="display:flex;align-items:center;gap:5px"><span class="hint-dot" style="background:#16a34a"></span>75〜89　うまく連携できる</span>
+      <span style="display:flex;align-items:center;gap:5px"><span class="hint-dot" style="background:#d97706"></span>60〜74　少し配慮が必要</span>
+      <span style="display:flex;align-items:center;gap:5px"><span class="hint-dot" style="background:#dc2626"></span>〜59　意識的なケアが必要</span>
+    </div>
+    <div class="matrix-wrap">
+      <div class="matrix-grid" style="${cellStyle}">${rows}</div>
+    </div>`;
+}
+
+/* ── プレースホルダー（Task 5〜8 で上書きされる） ── */
+function renderRadar()     { const t = document.getElementById('tab0'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">レーダーチャート（実装予定）</div>'; }
+function renderSimulator() { const t = document.getElementById('tab2'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">シミュレーター（実装予定）</div>'; }
+function renderAdvice()    { const t = document.getElementById('tab3'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">アドバイス（実装予定）</div>'; }
+
+/* ── renderAll（暫定） ── */
+function renderAll() {
+  document.getElementById('memberBadge').textContent = `${members.length} MEMBERS`;
+  renderSidebar();
+  renderMainArea();
+}
+
+/* ── localStorage（暫定） ── */
+function saveToStorage() {}
+
+/* ── アプリ起動 ── */
+window.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+});
 </script>
 </body>
 </html>
