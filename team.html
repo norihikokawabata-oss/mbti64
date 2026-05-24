@@ -283,6 +283,28 @@ body {
 }
 .export-btn:hover { border-color: var(--accent); color: var(--accent); }
 .empty-panel { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; text-align: center; padding: 20px; line-height: 1.8; }
+
+/* ── Simulator ── */
+.simulator-wrap { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 16px; background: var(--main); }
+.sim-input-row { display: flex; gap: 8px; align-items: center; }
+.sim-input {
+  padding: 8px 12px; border: 1px solid var(--border2);
+  border-radius: 6px; font-size: 13px; color: var(--text);
+  background: var(--card); outline: none; font-family: inherit; flex: 1;
+}
+.sim-input:focus { border-color: var(--accent); }
+.sim-btn {
+  background: var(--accent); color: white;
+  border: none; border-radius: 6px; padding: 8px 16px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.sim-result {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 16px; font-size: 13px; color: var(--sub); line-height: 1.8;
+  box-shadow: var(--shadow);
+}
+.sim-result .delta-pos { color: var(--green); font-weight: 700; }
+.sim-result .delta-neg { color: var(--red); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -660,8 +682,62 @@ function renderRadar() {
   });
 }
 
-/* ── プレースホルダー（Task 6〜8 で上書きされる） ── */
-function renderSimulator() { const t = document.getElementById('tab2'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">シミュレーター（実装予定）</div>'; }
+/* ── SIMULATOR ── */
+function renderSimulator() {
+  const tab = document.getElementById('tab2');
+  if (!tab) return;
+  tab.innerHTML = `
+    <div class="simulator-wrap">
+      <div class="panel-title" style="font-size:12px;text-transform:none;letter-spacing:0;color:var(--text2);font-weight:600">
+        新しいメンバーを追加したとき、チームスコアはどう変わる？
+      </div>
+      <div class="sim-input-row">
+        <input class="sim-input" id="simCode" type="text" placeholder="MBTI64コード（例: ENFP-B）" maxlength="7" style="text-transform:uppercase">
+        <button class="sim-btn" onclick="runSimulate()">シミュレート</button>
+      </div>
+      <div id="simResult" class="sim-result" style="display:none"></div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.7">
+        ※ 実際に追加する前に、チームスコアへの影響を確認できます。<br>
+        コードを入力して「シミュレート」を押してください。
+      </div>
+    </div>`;
+}
+
+function runSimulate() {
+  const code = document.getElementById('simCode').value.trim().toUpperCase();
+  const result = document.getElementById('simResult');
+  if (!MBTI_REGEX.test(code)) {
+    result.style.display = 'block';
+    result.innerHTML = `<span style="color:var(--red)">コードの形式が正しくありません（例: ENFP-B）</span>`;
+    return;
+  }
+  if (members.length < 1) {
+    result.style.display = 'block';
+    result.innerHTML = `<span style="color:var(--muted)">まずメンバーを1人以上追加してください</span>`;
+    return;
+  }
+  const currentScore = calcTeamScore(members) ?? 0;
+  const preview = { id: '__preview__', name: '(仮)', mbtiCode: code, colorIdx: 99 };
+  const newScore = calcTeamScore([...members, preview]);
+  const delta = newScore - currentScore;
+  const deltaClass = delta >= 0 ? 'delta-pos' : 'delta-neg';
+  const deltaStr = delta >= 0 ? `+${delta}` : `${delta}`;
+
+  const pairs = members.map(m => {
+    const s = calcCompat(code, m.mbtiCode);
+    const { color } = scoreToCell(s);
+    return `<span style="color:${color}">${escHtml(m.name)}: ${s}点</span>`;
+  }).join('　');
+
+  result.style.display = 'block';
+  result.innerHTML = `
+    <strong>${code}</strong> を追加した場合:<br>
+    チームスコア <strong>${currentScore}点</strong> → <strong>${newScore}点</strong>
+    （<span class="${deltaClass}">${deltaStr}点</span>）<br><br>
+    各メンバーとの相性: ${pairs}`;
+}
+
+/* ── プレースホルダー（Task 8 で上書きされる） ── */
 function renderAdvice()    { const t = document.getElementById('tab3'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">アドバイス（実装予定）</div>'; }
 
 /* ── METRICS ── */
