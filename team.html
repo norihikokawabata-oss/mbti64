@@ -1034,6 +1034,50 @@ function showResumePrompt() {
 function resumeSession() { renderAll(); }
 function clearAndStart() { members = []; saveToStorage(); renderAll(); }
 
+/* ── EXPORT ── */
+function exportJSON() {
+  const teamScore = calcTeamScore(members);
+  const matrix = {};
+  members.forEach(m1 => {
+    members.forEach(m2 => {
+      if (m1.id !== m2.id) {
+        matrix[`${m1.name}-${m2.name}`] = calcCompat(m1.mbtiCode, m2.mbtiCode);
+      }
+    });
+  });
+  const met = calcMetrics(members);
+  const data = {
+    exportedAt: new Date().toISOString(),
+    members: members.map(m => ({ name: m.name, mbtiCode: m.mbtiCode })),
+    teamScore,
+    compatMatrix: matrix,
+    analysis: met ? {
+      psychologicalStability: met.stability,
+      socialDiversity:        met.diversity,
+      decisionBalance:        met.decBalance,
+      creativePotential:      met.creative,
+    } : null,
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `mbti64-team-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportPNG() {
+  const target = document.querySelector('.app-frame');
+  html2canvas(target, { scale: 2, useCORS: true, backgroundColor: '#eef2f7' })
+    .then(canvas => {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `mbti64-team-${new Date().toISOString().slice(0, 10)}.png`;
+      a.click();
+    });
+}
+
 /* ── アプリ起動 ── */
 window.addEventListener('DOMContentLoaded', () => {
   const hasData = loadFromStorage();
