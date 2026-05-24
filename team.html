@@ -213,7 +213,27 @@ const MBTI_REGEX = /^(INTJ|INTP|ENTJ|ENTP|INFJ|INFP|ENFJ|ENFP|ISTJ|ISFJ|ESTJ|ESF
 let members = [];
 let currentTab = 0;
 
-/* ── MEMBER HELPERS ── */
+/* ── DATA ── */
+const COMPAT = {
+  INTJ:{best:['ENFP','ENTP'],good:['INFJ','ENTJ','INTP'],care:['ESFP','ESFJ'],note:'知的な刺激と深い理解を共有できる相手とベストマッチ。感情優先タイプとは価値観のズレが生じやすい。'},
+  INTP:{best:['ENTJ','ENFJ'],good:['INTJ','ENTP','INFJ'],care:['ESFJ','ESTJ'],note:'論理を共に楽しめる相手が最高。組織や規律を重んじるタイプとは衝突しやすい。'},
+  ENTJ:{best:['INTP','INFP'],good:['INTJ','ENTP','ENFJ'],care:['ISFP','ISFJ'],note:'対等に議論し補い合える相手に惹かれる。感情や調和を優先する相手には圧が強すぎることも。'},
+  ENTP:{best:['INFJ','INTJ'],good:['ENTJ','ENFP','INTP'],care:['ISFJ','ESTJ'],note:'深みと洞察を持つ相手との化学反応が最高。ルールや慣習を重んじるタイプとは長期的に摩擦が生まれやすい。'},
+  INFJ:{best:['ENTP','ENFP'],good:['INFP','INTJ','ENFJ'],care:['ESTP','ESTJ'],note:'ビジョンと感受性を分かち合える相手に最も安らぐ。現実主義・行動最優先タイプとは疲れやすい。'},
+  INFP:{best:['ENFJ','ENTJ'],good:['INFJ','ENFP','INTP'],care:['ESTJ','ESTP'],note:'成長を共に目指せる相手と深い絆が生まれる。管理・効率優先タイプとは価値観の差が大きい。'},
+  ENFJ:{best:['INFP','INTP'],good:['INFJ','ENFP','ENTJ'],care:['ISTP','ISTJ'],note:'自分が成長させられる相手に情熱が燃える。独立を好みあまり関わりを求めないタイプとは欲求不満になりがち。'},
+  ENFP:{best:['INFJ','INTJ'],good:['ENFJ','ENTP','INFP'],care:['ISTJ','ISFJ'],note:'奥深さと洞察を持つ相手との組み合わせが最高。慣例と安定を最優先するタイプとは自由度で衝突しやすい。'},
+  ISTJ:{best:['ESFP','ESTP'],good:['ISFJ','ESTJ','ISTP'],care:['ENFP','INFP'],note:'お互いの強みが補い合う相性。理想や変化を追い求めるタイプとは生活スタイルで摩擦が起きやすい。'},
+  ISFJ:{best:['ESFP','ESTP'],good:['ISTJ','ESFJ','ISFP'],care:['ENTP','ENFP'],note:'安定と温かさを共有できる相手が最高。新奇性と議論を好むタイプとは心地よさの基準がかみ合いにくい。'},
+  ESTJ:{best:['ISFP','ISTP'],good:['ISTJ','ESFJ','ESTP'],care:['INFP','INFJ'],note:'互いの異なる強みで補い合える相性。内面や感情を重んじる相手には態度が硬く映ることも。'},
+  ESFJ:{best:['ISFP','ISTP'],good:['ISFJ','ESTJ','ESFP'],care:['INTP','INTJ'],note:'思いやりを互いに分かち合える相手とベスト。論理・分析を優先しすぎるタイプとは温度差を感じやすい。'},
+  ISTP:{best:['ESFJ','ESTJ'],good:['ISTJ','ISFP','ESTP'],care:['ENFJ','INFJ'],note:'実践の場で互いに尊重できる相性が最高。感情や繋がりを強く求めるタイプとはペースが合いにくい。'},
+  ISFP:{best:['ENFJ','ENTJ'],good:['ESFJ','ISTP','ESFP'],care:['ESTJ','ENTJ'],note:'自分を大切にし成長させてくれる相手に惹かれる。管理や批判が強いタイプとは傷つきやすい。'},
+  ESTP:{best:['ISFJ','ISTJ'],good:['ISTP','ESFP','ESTJ'],care:['INFJ','INTJ'],note:'安定と行動力が合わさる組み合わせがベスト。深い内省や長期ビジョンを重んじるタイプとは即興力でかみ合いにくい。'},
+  ESFP:{best:['ISFJ','ISTJ'],good:['ESFJ','ISTP','ESTP'],care:['INTJ','INFJ'],note:'誠実さと楽しさを分かち合える相手が最高。戦略的で感情表現の少ないタイプとは温度差を感じやすい。'},
+};
+
+/* ── STATE ── */
 function getBaseType(mbtiCode) { return mbtiCode.slice(0, 4); }
 function getSubtype(mbtiCode)  { return mbtiCode.slice(5); }
 function getColor(colorIdx)    { return MEMBER_COLORS[colorIdx % MEMBER_COLORS.length]; }
@@ -305,6 +325,44 @@ function calcMemberAvgScore(member, allMembers) {
   if (!others.length) return 75;
   const sum = others.reduce((acc, o) => acc + calcCompat(member.mbtiCode, o.mbtiCode), 0);
   return Math.round(sum / others.length);
+}
+
+/* ── COMPAT ALGORITHM ── */
+function calcBaseScore(type1, type2) {
+  const d = COMPAT[type1];
+  if (!d) return 70;
+  if (d.best.includes(type2)) return 92;
+  if (d.good.includes(type2)) return 78;
+  if (d.care.includes(type2)) return 58;
+  return 70;
+}
+
+const SUBTYPE_MODIFIERS = {
+  'A-D': -10, 'D-A': -10,
+  'A-A': -5,
+  'B-C': +8,  'C-B': +8,
+  'B-B': +5,
+  'C-C': +5,
+  'D-D': +5,
+};
+
+function calcCompat(code1, code2) {
+  const base = calcBaseScore(getBaseType(code1), getBaseType(code2));
+  const key  = `${getSubtype(code1)}-${getSubtype(code2)}`;
+  const mod  = SUBTYPE_MODIFIERS[key] ?? 0;
+  return Math.min(100, Math.max(0, base + mod));
+}
+
+function calcTeamScore(memberList) {
+  if (memberList.length < 2) return null;
+  let total = 0, count = 0;
+  for (let i = 0; i < memberList.length; i++) {
+    for (let j = i + 1; j < memberList.length; j++) {
+      total += calcCompat(memberList[i].mbtiCode, memberList[j].mbtiCode);
+      count++;
+    }
+  }
+  return Math.round(total / count);
 }
 </script>
 </body>
