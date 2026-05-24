@@ -218,6 +218,16 @@ function getBaseType(mbtiCode) { return mbtiCode.slice(0, 4); }
 function getSubtype(mbtiCode)  { return mbtiCode.slice(5); }
 function getColor(colorIdx)    { return MEMBER_COLORS[colorIdx % MEMBER_COLORS.length]; }
 
+/* ── HTML ESCAPE ── */
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /* ── SIDEBAR HTML ── */
 function renderSidebar() {
   const sid = document.getElementById('sidebar');
@@ -227,9 +237,9 @@ function renderSidebar() {
     const dotColor = avgScore >= 75 ? '#16a34a' : avgScore >= 60 ? '#d97706' : '#dc2626';
     return `
       <div class="member-card" data-id="${m.id}">
-        <div class="avatar" style="background:linear-gradient(135deg,${c1},${c2})">${m.name.slice(0,2)}</div>
+        <div class="avatar" style="background:linear-gradient(135deg,${c1},${c2})">${escHtml(m.name).slice(0,2)}</div>
         <div style="flex:1">
-          <div class="member-name">${m.name}</div>
+          <div class="member-name">${escHtml(m.name)}</div>
           <div class="member-type">${m.mbtiCode}</div>
         </div>
         <div class="compat-dot" style="background:${dotColor}"></div>
