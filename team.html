@@ -124,6 +124,65 @@ body {
   margin-bottom: 8px; font-weight: 600;
 }
 .divider { height: 1px; background: var(--border); flex-shrink: 0; }
+
+/* ── Member Card ── */
+.member-card {
+  background: var(--card2); border-radius: 6px;
+  padding: 9px 11px; display: flex; align-items: center; gap: 9px;
+  border: 1px solid var(--border); cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.member-card:hover { border-color: var(--accent-s); box-shadow: 0 0 0 2px var(--accent-bg); }
+.member-card .avatar {
+  width: 30px; height: 30px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: white; flex-shrink: 0;
+}
+.member-name { font-size: 12px; font-weight: 600; color: var(--text); }
+.member-type { font-size: 11px; color: var(--accent); font-weight: 500; }
+.compat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.add-btn {
+  margin-top: auto; background: transparent;
+  border: 1.5px dashed var(--border2); border-radius: 6px;
+  padding: 9px; text-align: center; font-size: 12px;
+  color: var(--muted); cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.add-btn:hover { border-color: var(--accent); color: var(--accent); }
+.add-form { display: none; flex-direction: column; gap: 6px; padding: 10px; background: var(--accent-bg); border-radius: 6px; border: 1px solid #ddd6fe; }
+.add-form.open { display: flex; }
+.add-form input {
+  padding: 7px 10px; border: 1px solid var(--border2);
+  border-radius: 5px; font-size: 12px; color: var(--text);
+  background: var(--card); outline: none; font-family: inherit;
+}
+.add-form input:focus { border-color: var(--accent); }
+.add-form input.error { border-color: var(--red); }
+.add-form-btns { display: flex; gap: 6px; }
+.btn-primary {
+  flex: 1; background: var(--accent); color: white;
+  border: none; border-radius: 5px; padding: 7px;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.btn-secondary {
+  background: var(--card); color: var(--sub);
+  border: 1px solid var(--border2); border-radius: 5px;
+  padding: 7px 12px; font-size: 12px; cursor: pointer;
+}
+.err-msg { font-size: 11px; color: var(--red); display: none; }
+.subtype-legend {
+  margin-top: 8px; background: var(--accent-bg);
+  border: 1px solid #ddd6fe; border-radius: 6px; padding: 10px 11px;
+}
+.subtype-row {
+  display: flex; align-items: flex-start; gap: 7px;
+  margin-bottom: 6px; font-size: 11px; color: var(--sub); line-height: 1.5;
+}
+.subtype-badge {
+  width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: white;
+}
 </style>
 </head>
 <body>
@@ -142,7 +201,101 @@ body {
   </div>
 </div>
 <script>
-// DATA, STATE, CALC, RENDER, EVENTS, STORAGE, EXPORT をここに順番に追加していく
+/* ── STATE ── */
+const MEMBER_COLORS = [
+  ['#6d28d9','#4f46e5'], ['#db2777','#9d174d'],
+  ['#059669','#065f46'], ['#d97706','#92400e'],
+  ['#2563eb','#1e3a8a'], ['#be185d','#831843'],
+  ['#0891b2','#0e7490'], ['#65a30d','#3f6212'],
+  ['#dc2626','#991b1b'], ['#7c3aed','#5b21b6'],
+];
+const MBTI_REGEX = /^(INTJ|INTP|ENTJ|ENTP|INFJ|INFP|ENFJ|ENFP|ISTJ|ISFJ|ESTJ|ESFJ|ISTP|ISFP|ESTP|ESFP)-[ABCD]$/;
+let members = [];
+let currentTab = 0;
+
+/* ── MEMBER HELPERS ── */
+function getBaseType(mbtiCode) { return mbtiCode.slice(0, 4); }
+function getSubtype(mbtiCode)  { return mbtiCode.slice(5); }
+function getColor(colorIdx)    { return MEMBER_COLORS[colorIdx % MEMBER_COLORS.length]; }
+
+/* ── SIDEBAR HTML ── */
+function renderSidebar() {
+  const sid = document.getElementById('sidebar');
+  const cards = members.map((m, i) => {
+    const [c1, c2] = getColor(m.colorIdx);
+    const avgScore = calcMemberAvgScore(m, members);
+    const dotColor = avgScore >= 75 ? '#16a34a' : avgScore >= 60 ? '#d97706' : '#dc2626';
+    return `
+      <div class="member-card" data-id="${m.id}">
+        <div class="avatar" style="background:linear-gradient(135deg,${c1},${c2})">${m.name.slice(0,2)}</div>
+        <div style="flex:1">
+          <div class="member-name">${m.name}</div>
+          <div class="member-type">${m.mbtiCode}</div>
+        </div>
+        <div class="compat-dot" style="background:${dotColor}"></div>
+        <button onclick="removeMember('${m.id}')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0 2px">×</button>
+      </div>`;
+  }).join('');
+
+  sid.innerHTML = `
+    <div class="section-label">チームメンバー</div>
+    ${cards}
+    <div class="add-form" id="addForm">
+      <input id="nameInput" type="text" placeholder="名前（例: 田中）" maxlength="10">
+      <input id="codeInput" type="text" placeholder="MBTI64コード（例: INTJ-A）" maxlength="7" style="text-transform:uppercase">
+      <div class="err-msg" id="errMsg">コードの形式が正しくありません（例: INTJ-A）</div>
+      <div class="add-form-btns">
+        <button class="btn-primary" onclick="submitAddMember()">追加</button>
+        <button class="btn-secondary" onclick="toggleAddForm(false)">キャンセル</button>
+      </div>
+    </div>
+    <button class="add-btn" id="addBtn" onclick="toggleAddForm(true)">＋ メンバーを追加</button>
+    <div class="subtype-legend" style="margin-top:8px">
+      <div class="section-label" style="color:var(--accent)">サブタイプって？</div>
+      <div class="subtype-row"><div class="subtype-badge" style="background:#6d28d9">A</div><div><strong style="color:var(--text)">統率型</strong>　ぐいぐい引っ張り、新しいことに挑戦するタイプ</div></div>
+      <div class="subtype-row"><div class="subtype-badge" style="background:#059669">B</div><div><strong style="color:var(--text)">調和型</strong>　リードしつつ、全員の意見を大切にするタイプ</div></div>
+      <div class="subtype-row"><div class="subtype-badge" style="background:#d97706">C</div><div><strong style="color:var(--text)">探求型</strong>　サポート役だけど新しいアイデアを出すタイプ</div></div>
+      <div class="subtype-row"><div class="subtype-badge" style="background:#64748b">D</div><div><strong style="color:var(--text)">慎重型</strong>　確認を怠らず、着実にサポートするタイプ</div></div>
+    </div>`;
+}
+
+function toggleAddForm(open) {
+  document.getElementById('addForm').classList.toggle('open', open);
+  document.getElementById('addBtn').style.display = open ? 'none' : '';
+  if (open) document.getElementById('nameInput').focus();
+}
+
+function submitAddMember() {
+  const name = document.getElementById('nameInput').value.trim();
+  const code = document.getElementById('codeInput').value.trim().toUpperCase();
+  const err  = document.getElementById('errMsg');
+  if (!name || !MBTI_REGEX.test(code)) {
+    err.style.display = 'block';
+    document.getElementById('codeInput').classList.add('error');
+    return;
+  }
+  err.style.display = 'none';
+  document.getElementById('codeInput').classList.remove('error');
+  members.push({ id: crypto.randomUUID(), name, mbtiCode: code, colorIdx: members.length });
+  document.getElementById('nameInput').value = '';
+  document.getElementById('codeInput').value = '';
+  toggleAddForm(false);
+  saveToStorage();
+  renderAll();
+}
+
+function removeMember(id) {
+  members = members.filter(m => m.id !== id);
+  saveToStorage();
+  renderAll();
+}
+
+function calcMemberAvgScore(member, allMembers) {
+  const others = allMembers.filter(m => m.id !== member.id);
+  if (!others.length) return 75;
+  const sum = others.reduce((acc, o) => acc + calcCompat(member.mbtiCode, o.mbtiCode), 0);
+  return Math.round(sum / others.length);
+}
 </script>
 </body>
 </html>
