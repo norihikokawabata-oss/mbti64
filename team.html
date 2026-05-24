@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MBTI64 Team Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<style>
+:root {
+  --bg:         #eef2f7;
+  --sidebar:    #ffffff;
+  --main:       #f8fafc;
+  --panel:      #ffffff;
+  --card:       #ffffff;
+  --card2:      #f1f5f9;
+  --border:     #e2e8f0;
+  --border2:    #cbd5e1;
+  --text:       #1e293b;
+  --text2:      #334155;
+  --sub:        #475569;
+  --muted:      #64748b;
+  --accent:     #6d28d9;
+  --accent-bg:  #ede9fe;
+  --accent-s:   #8b5cf6;
+  --green:      #166534;
+  --green-bg:   #dcfce7;
+  --yellow:     #92400e;
+  --yellow-bg:  #fef3c7;
+  --red:        #991b1b;
+  --red-bg:     #fee2e2;
+  --purple:     #5b21b6;
+  --purple-bg:  #ede9fe;
+  --shadow:     0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:  0 4px 12px rgba(0,0,0,.08);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', 'Hiragino Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* ── Layout ── */
+.app-wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+.app-frame {
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  background: var(--card);
+}
+.topbar {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex; align-items: center; gap: 16px;
+}
+.app-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 19px; font-weight: 400;
+  color: var(--text); letter-spacing: .03em;
+}
+.app-title em { font-style: italic; color: var(--accent); }
+.topbar-badge {
+  font-size: 11px; font-weight: 600;
+  background: var(--accent-bg); color: var(--accent);
+  padding: 3px 10px; border-radius: 20px;
+}
+.topbar-sub { margin-left: auto; font-size: 11px; color: var(--muted); }
+.app-body {
+  display: grid;
+  grid-template-columns: 210px 1fr 212px;
+  min-height: 560px;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  padding: 14px;
+  display: flex; flex-direction: column; gap: 5px;
+  overflow-y: auto;
+}
+.section-label {
+  font-size: 10px; text-transform: uppercase;
+  letter-spacing: .14em; color: var(--muted);
+  margin-bottom: 6px; font-weight: 600;
+}
+
+/* ── Main Area ── */
+.main-area { display: flex; flex-direction: column; background: var(--main); }
+.tab-bar {
+  display: flex; border-bottom: 1px solid var(--border);
+  padding: 0 16px; background: var(--card);
+}
+.tab {
+  font-size: 11px; padding: 13px 14px 11px;
+  color: var(--muted); cursor: pointer;
+  letter-spacing: .08em; text-transform: uppercase;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  font-weight: 500; transition: color .15s;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-content { display: none; flex: 1; flex-direction: column; }
+.tab-content.active { display: flex; }
+
+/* ── Right Panel ── */
+.right-panel {
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  padding: 14px; display: flex;
+  flex-direction: column; gap: 14px;
+  overflow-y: auto;
+}
+.panel-title {
+  font-size: 10px; text-transform: uppercase;
+  letter-spacing: .12em; color: var(--muted);
+  margin-bottom: 8px; font-weight: 600;
+}
+.divider { height: 1px; background: var(--border); flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+  <div class="app-frame">
+    <div class="topbar">
+      <div class="app-title">MBTI64 <em>Team</em> Builder</div>
+      <div class="topbar-badge" id="memberBadge">0 MEMBERS</div>
+      <div class="topbar-sub">Workshop Tool</div>
+    </div>
+    <div class="app-body">
+      <div class="sidebar" id="sidebar"><!-- Task 2 --></div>
+      <div class="main-area" id="mainArea"><!-- Task 3〜8 --></div>
+      <div class="right-panel" id="rightPanel"><!-- Task 6 --></div>
+    </div>
+  </div>
+</div>
+<script>
+// DATA, STATE, CALC, RENDER, EVENTS, STORAGE, EXPORT をここに順番に追加していく
+</script>
+</body>
+</html>
