@@ -204,6 +204,38 @@ body {
   border: 0.5px solid var(--border); font-weight: 600;
 }
 .mx-empty { color: var(--border2); }
+
+/* ── Radar ── */
+.radar-area { display: flex; flex: 1; }
+.radar-chart-wrap {
+  width: 260px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  align-items: center; padding: 14px;
+  border-right: 1px solid var(--border); background: var(--card);
+}
+.axis-hint {
+  width: 100%; margin-top: 8px;
+  background: var(--card2); border-radius: 5px;
+  padding: 8px 10px; font-size: 11px; color: var(--sub);
+  line-height: 1.6; border: 1px solid var(--border);
+}
+.radar-legend-wrap {
+  padding: 16px 14px; display: flex;
+  flex-direction: column; gap: 8px; flex: 1; background: var(--main);
+}
+.legend-item { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sub); }
+.legend-line { width: 20px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+.legend-type { font-size: 11px; color: var(--accent); margin-left: auto; font-weight: 500; }
+.insight-box {
+  margin-top: 8px; background: var(--card);
+  border-radius: 6px; padding: 11px 12px;
+  font-size: 12px; color: var(--sub); line-height: 1.7;
+  border: 1px solid var(--border); border-left: 3px solid var(--accent-s);
+  box-shadow: var(--shadow);
+}
+.insight-link { display: block; margin-top: 5px; font-size: 11px; color: var(--accent); font-weight: 500; cursor: pointer; }
+.member-toggle-list { display: flex; flex-direction: column; gap: 4px; }
+.toggle-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sub); cursor: pointer; }
 </style>
 </head>
 <body>
@@ -459,8 +491,129 @@ function renderMatrix() {
     </div>`;
 }
 
-/* ── プレースホルダー（Task 5〜8 で上書きされる） ── */
-function renderRadar()     { const t = document.getElementById('tab0'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">レーダーチャート（実装予定）</div>'; }
+/* ── RADAR ── */
+function codeToAxes(mbtiCode) {
+  const t = getBaseType(mbtiCode);
+  const s = getSubtype(mbtiCode);
+  return [
+    t[0] === 'E' ? 1.0 : 0.1,
+    t[1] === 'S' ? 1.0 : 0.1,
+    t[2] === 'T' ? 1.0 : 0.1,
+    t[3] === 'J' ? 1.0 : 0.1,
+    (s === 'A' || s === 'B') ? 1.0 : 0.2,
+    (s === 'A' || s === 'C') ? 1.0 : 0.2,
+  ];
+}
+
+let radarChart = null;
+let visibleIds = [];
+
+function getInsightText(code1, code2) {
+  const s1 = getSubtype(code1), s2 = getSubtype(code2);
+  const key = [s1, s2].sort().join('-');
+  const map = {
+    'A-D': '「まず動く」タイプと「じっくり確認」タイプの組み合わせです。決断の前に情報を先共有するルールを作ると◎',
+    'A-A': '2人ともリーダー気質のため、どちらが決めるかでモメやすいです。担当を分けましょう。',
+    'B-C': '調和型とアイデア型の補完関係です。意見をうまく引き出し合えるペアです。',
+  };
+  return map[key] || `${getBaseType(code1)}と${getBaseType(code2)}のペアです。コミュニケーションスタイルの違いを意識しましょう。`;
+}
+
+function toggleRadarMember(id, checked) {
+  if (checked) {
+    if (visibleIds.length >= 5) return;
+    visibleIds.push(id);
+  } else {
+    visibleIds = visibleIds.filter(v => v !== id);
+  }
+  renderRadar();
+}
+
+function renderRadar() {
+  const tab = document.getElementById('tab0');
+  if (!tab) return;
+  if (members.length === 0) {
+    tab.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">メンバーを追加するとレーダーチャートが表示されます</div>`;
+    return;
+  }
+  if (visibleIds.length === 0 || !visibleIds.every(id => members.find(m => m.id === id))) {
+    visibleIds = members.slice(0, 5).map(m => m.id);
+  }
+
+  const toggles = members.map(m => {
+    const checked = visibleIds.includes(m.id);
+    const [c1] = getColor(m.colorIdx);
+    return `<label class="toggle-item">
+      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleRadarMember('${m.id}',this.checked)">
+      <span class="legend-line" style="background:${c1}"></span>
+      <span>${escHtml(m.name)}</span>
+      <span class="legend-type">${m.mbtiCode}</span>
+    </label>`;
+  }).join('');
+
+  let worstPair = null, worstScore = 101;
+  for (let i = 0; i < members.length; i++) {
+    for (let j = i + 1; j < members.length; j++) {
+      const s = calcCompat(members[i].mbtiCode, members[j].mbtiCode);
+      if (s < worstScore) { worstScore = s; worstPair = [members[i], members[j]]; }
+    }
+  }
+  const insightHTML = worstPair ? `
+    <div class="insight-box">
+      <strong>${escHtml(worstPair[0].name)}さん（${getSubtype(worstPair[0].mbtiCode)}）× ${escHtml(worstPair[1].name)}さん（${getSubtype(worstPair[1].mbtiCode)}）</strong>　${worstScore}点<br>
+      ${getInsightText(worstPair[0].mbtiCode, worstPair[1].mbtiCode)}
+      <span class="insight-link" onclick="switchTab(3)">→ アドバイスを確認する</span>
+    </div>` : '';
+
+  tab.innerHTML = `
+    <div class="radar-area">
+      <div class="radar-chart-wrap">
+        <canvas id="radarCanvas" width="220" height="200"></canvas>
+        <div class="axis-hint">
+          <strong>グラフの読み方</strong><br>
+          外側に広がるほどその特性が強いことを示します。2人の形が重なっているほど、気持ちが通じやすいペアです。
+        </div>
+      </div>
+      <div class="radar-legend-wrap">
+        <div class="section-label">表示メンバー（最大5人）</div>
+        <div class="member-toggle-list">${toggles}</div>
+        ${insightHTML}
+      </div>
+    </div>`;
+
+  if (radarChart) { radarChart.destroy(); radarChart = null; }
+  const ctx = document.getElementById('radarCanvas').getContext('2d');
+  const labels = ['E / I', 'S / N', 'T / F', 'J / P', '主導', '挑戦'];
+  const datasets = members
+    .filter(m => visibleIds.includes(m.id))
+    .map(m => {
+      const [c1] = getColor(m.colorIdx);
+      return {
+        label: `${m.name} ${m.mbtiCode}`,
+        data: codeToAxes(m.mbtiCode),
+        borderColor: c1,
+        backgroundColor: c1 + '22',
+        borderWidth: 2,
+        pointRadius: 3,
+      };
+    });
+  radarChart = new Chart(ctx, {
+    type: 'radar',
+    data: { labels, datasets },
+    options: {
+      scales: { r: {
+        min: 0, max: 1,
+        ticks: { display: false },
+        grid: { color: '#e2e8f0' },
+        pointLabels: { font: { size: 11, family: 'Inter' }, color: '#475569' },
+      }},
+      plugins: { legend: { display: false } },
+      animation: { duration: 300 },
+    },
+  });
+}
+
+/* ── プレースホルダー（Task 6〜8 で上書きされる） ── */
 function renderSimulator() { const t = document.getElementById('tab2'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">シミュレーター（実装予定）</div>'; }
 function renderAdvice()    { const t = document.getElementById('tab3'); if(t) t.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted)">アドバイス（実装予定）</div>'; }
 
