@@ -1,0 +1,19 @@
+# 依存関係
+node_modules/
+
+# ビルド成果物・一時ファイル
+*.tmp
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code ローカル設定（個人の設定はトラッキング不要）
+.claude/settings.local.json
+
+# スーパーパワーズ作業ディレクトリ
+.superpowers/
+
+# 大容量バイナリ（必要なら個別に git add -f で追加）
+# *.pdf  ← PDFはトラッキングする場合はコメントアウトのまま
